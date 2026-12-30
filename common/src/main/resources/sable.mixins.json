@@ -197,6 +197,7 @@
     "player_freezing.PlayerMixin",
     "player_freezing.ServerPlayerMixin",
     "plot.ChunkMapMixin",
+    "plot.DistanceManagerMixin",
     "plot.LevelChunkMixin",
     "plot.PlayerListMixin",
     "plot.ServerChunkCacheMixin",

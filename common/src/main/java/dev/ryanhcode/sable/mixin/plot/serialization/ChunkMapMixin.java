@@ -3,6 +3,7 @@ package dev.ryanhcode.sable.mixin.plot.serialization;
 import com.mojang.datafixers.DataFixer;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.mixinterface.plot.PlotDistanceManager;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.FullChunkStatus;
@@ -41,9 +42,14 @@ public class ChunkMapMixin {
     @Final
     private ServerLevel level;
 
+    @Shadow
+    @Final
+    private ChunkMap.DistanceManager distanceManager;
+
     @Inject(method = "<init>", at = @At("TAIL"))
     private void sable$init(final ServerLevel serverLevel, final LevelStorageSource.LevelStorageAccess levelStorageAccess, final DataFixer dataFixer, final StructureTemplateManager structureTemplateManager, final Executor executor, final BlockableEventLoop blockableEventLoop, final LightChunkGetter lightChunkGetter, final ChunkGenerator chunkGenerator, final ChunkProgressListener chunkProgressListener, final ChunkStatusUpdateListener chunkStatusUpdateListener, final Supplier supplier, final int i, final boolean bl, final CallbackInfo ci) {
         this.unloadQueue = new ConcurrentLinkedDeque<>();
+        ((PlotDistanceManager) (Object) this.distanceManager).sable$setLevel(this.level);
     }
 
     @Inject(method = "onFullChunkStatusChange", at = @At("TAIL"))
