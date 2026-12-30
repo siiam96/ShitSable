@@ -190,12 +190,15 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
      */
     @Override
     public void add(final ServerSubLevel subLevel, final Pose3dc pose) {
-        this.assertBodyValid(subLevel);
+        if (subLevel.isRemoved()) {
+            throw new RuntimeException("Body has been removed");
+        }
         final Vector3dc pos = pose.position();
         final Quaterniondc rot = pose.orientation();
 
         final int id = Rapier3D.getID(subLevel);
         Rapier3D.createSubLevel(this.scene.handle(), id, new double[]{pos.x(), pos.y(), pos.z(), rot.x(), rot.y(), rot.z(), rot.w()});
+        this.activeSubLevels.put(id, subLevel);
 
         subLevel.updateMergedMassData(1.0f);
         final Vector3dc centerOfMass = subLevel.getMassTracker().getCenterOfMass();
@@ -205,8 +208,6 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
 
             this.onStatsChanged(subLevel);
         }
-
-        this.activeSubLevels.put(Rapier3D.getID(subLevel), subLevel);
     }
 
     /**
@@ -214,8 +215,15 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
      */
     @Override
     public void remove(final ServerSubLevel subLevel) {
-        Rapier3D.removeSubLevel(this.scene.handle(), Rapier3D.getID(subLevel));
-        this.activeSubLevels.remove(Rapier3D.getID(subLevel));
+        final int id = Rapier3D.getID(subLevel);
+        if (this.activeSubLevels.remove(id) != null) {
+            Rapier3D.removeSubLevel(this.scene.handle(), id);
+        }
+    }
+
+    @Override
+    public boolean hasPhysicsBody(final ServerSubLevel subLevel) {
+        return !subLevel.isRemoved() && this.activeSubLevels.get(Rapier3D.getID(subLevel)) == subLevel;
     }
 
     /**
@@ -576,6 +584,10 @@ public class RapierPhysicsPipeline implements PhysicsPipeline {
     private void assertBodyValid(final PhysicsPipelineBody body) {
         if (body.isRemoved()) {
             throw new RuntimeException("Body has been removed");
+        }
+
+        if (body instanceof final ServerSubLevel subLevel && this.activeSubLevels.get(Rapier3D.getID(subLevel)) != subLevel) {
+            throw new RuntimeException("Body is not registered in the physics pipeline");
         }
     }
 

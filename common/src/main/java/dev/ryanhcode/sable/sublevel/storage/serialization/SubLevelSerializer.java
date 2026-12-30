@@ -58,16 +58,20 @@ public class SubLevelSerializer {
         tag.put("world_bounds", SableNBTUtils.writeBoundingBox(subLevel.boundingBox()));
 
         final RigidBodyHandle handle = RigidBodyHandle.of(subLevel);
-        if (handle != null) {
-            final Vector3d linearVelocity = handle.getLinearVelocity(new Vector3d());
-            final Vector3d angularVelocity = handle.getAngularVelocity(new Vector3d());
+        if (handle != null && handle.isValid()) {
+            try {
+                final Vector3d linearVelocity = handle.getLinearVelocity(new Vector3d());
+                final Vector3d angularVelocity = handle.getAngularVelocity(new Vector3d());
 
-            if (linearVelocity.lengthSquared() > 0.1 * 0.1) {
-                tag.put("linear_velocity", SableNBTUtils.writeVector3d(linearVelocity));
-            }
+                if (linearVelocity.lengthSquared() > 0.1 * 0.1) {
+                    tag.put("linear_velocity", SableNBTUtils.writeVector3d(linearVelocity));
+                }
 
-            if (angularVelocity.lengthSquared() > Math.toRadians(1.0)) {
-                tag.put("angular_velocity", SableNBTUtils.writeVector3d(angularVelocity));
+                if (angularVelocity.lengthSquared() > Math.toRadians(1.0)) {
+                    tag.put("angular_velocity", SableNBTUtils.writeVector3d(angularVelocity));
+                }
+            } catch (final RuntimeException e) {
+                Sable.LOGGER.warn("Skipping velocity serialization for sub-level {}: body is already gone ({})", subLevel.getUniqueId(), e.getMessage());
             }
         }
 

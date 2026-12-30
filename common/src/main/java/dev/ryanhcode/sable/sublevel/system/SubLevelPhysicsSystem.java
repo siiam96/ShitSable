@@ -29,6 +29,7 @@ import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import dev.ryanhcode.sable.sublevel.system.ticket.PhysicsChunkTicketManager;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.CrashReport;
@@ -252,6 +253,7 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
 
         for (this.currentSubstep = 0; this.currentSubstep < this.config.substepsPerTick; this.currentSubstep++) {
             final double substepTimeStep = 1.0 / 20.0 / this.config.substepsPerTick;
+            this.ensurePhysicsBodies(container);
 
             for (final ServerSubLevel subLevel : container.getAllSubLevels()) {
                 if (subLevel.isRemoved()) continue;
@@ -305,13 +307,28 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
         }
     }
 
+    private void ensurePhysicsBodies(final ServerSubLevelContainer container) {
+        for (final ServerSubLevel subLevel : new ObjectArrayList<>(container.getAllSubLevels())) {
+            if (subLevel.isRemoved()) {
+                continue;
+            }
+
+            if (!this.pipeline.hasPhysicsBody(subLevel)) {
+                Sable.LOGGER.warn("Sub-level {} has no active physics body; attempting recovery before physics tick", subLevel.getUniqueId());
+                this.recoverSubLevel(subLevel);
+            }
+        }
+    }
+
     /**
      * Updates the pose of a {@link ServerSubLevel} from the current {@link PhysicsPipeline}, updating relevant data.
      *
      * @param serverSubLevel the sub-level to update
      */
     public void updatePose(final ServerSubLevel serverSubLevel) {
-        this.pipeline.readPose(serverSubLevel, this.storagePose);
+        if (!this.readPoseSafely(serverSubLevel)) {
+            return;
+        }
 
         {
             final Vector3d position = this.storagePose.position();
@@ -328,7 +345,9 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
                 if (!this.recoverSubLevel(serverSubLevel)) {
                     return;
                 }
-                this.pipeline.readPose(serverSubLevel, this.storagePose);
+                if (!this.readPoseSafely(serverSubLevel)) {
+                    return;
+                }
             }
         }
 
@@ -352,14 +371,37 @@ public class SubLevelPhysicsSystem implements SubLevelObserver {
         serverSubLevel.latestAngularVelocity.mul(20.0);
     }
 
+    private boolean readPoseSafely(final ServerSubLevel serverSubLevel) {
+        try {
+            if (!this.pipeline.hasPhysicsBody(serverSubLevel) && !this.recoverSubLevel(serverSubLevel)) {
+                return false;
+            }
+
+            this.pipeline.readPose(serverSubLevel, this.storagePose);
+            return true;
+        } catch (final RuntimeException e) {
+            Sable.LOGGER.warn("Failed to read physics pose for sub-level {}: {}. Attempting recovery.", serverSubLevel.getUniqueId(), e.getMessage());
+            if (!this.recoverSubLevel(serverSubLevel)) {
+                return false;
+            }
+
+            try {
+                this.pipeline.readPose(serverSubLevel, this.storagePose);
+                return true;
+            } catch (final RuntimeException retryError) {
+                Sable.LOGGER.error("Could not read physics pose for sub-level {} after recovery: {}. Skipping pose update.", serverSubLevel.getUniqueId(), retryError.getMessage());
+                return false;
+            }
+        }
+    }
+
     /**
      * Attempts to recover a sub-level that the pipeline messed up the state for (ex. NaNs)
      * Will remove and re-add it to the pipeline.
      *
      * @param serverSubLevel the sub-level to recover
      */
-    public boolean recoverSubLevel(final ServerSubLevel serverSubLevel) {
-        Sable.LOGGER.info("Attempting to recover physics state for sub-level {}. Removing and re-adding from pipeline.", serverSubLevel);
+    public boolean recoverSubLevel(final ServerSubLevel serverSubLevel) {        Sable.LOGGER.info("Attempting to recover physics state for sub-level {}. Removing and re-adding from pipeline.", serverSubLevel);
 
         final MinecraftServer server = this.level.getServer();
         if (server instanceof final SableToastableServer toastable) {

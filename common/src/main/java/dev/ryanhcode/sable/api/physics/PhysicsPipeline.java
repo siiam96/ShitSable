@@ -74,6 +74,13 @@ public interface PhysicsPipeline {
     void remove(ServerSubLevel subLevel);
 
     /**
+     * @return true if the given sub-level currently has a live physics body in this pipeline
+     */
+    default boolean hasPhysicsBody(final ServerSubLevel subLevel) {
+        return !subLevel.isRemoved();
+    }
+
+    /**
      * Adds a kinematic contraption to the scene
      */
     void add(KinematicContraption contraption);
