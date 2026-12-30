@@ -1,0 +1,32 @@
+name: build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 21
+          cache: gradle
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Make Gradle Wrapper executable
+        run: chmod +x ./gradlew
+      - name: Build NeoForge jar
+        run: ./gradlew :neoforge:jar --no-daemon
+      - name: Upload NeoForge jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: sable-neoforge-1.21.1-2.0.6.1
+          path: neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.1.jar
