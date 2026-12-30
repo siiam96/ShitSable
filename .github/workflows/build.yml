@@ -28,5 +28,5 @@ jobs:
       - name: Upload NeoForge jar
         uses: actions/upload-artifact@v4
         with:
-          name: sable-neoforge-1.21.1-2.0.6.2
-          path: neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.2.jar
+          name: sable-neoforge-1.21.1-2.0.6.3
+          path: neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.3.jar

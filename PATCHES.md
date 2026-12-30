@@ -1,11 +1,11 @@
-# ShitSable 2.0.6.2 — patch notes and root causes
+# ShitSable 2.0.6.3 — patch notes and root causes
 
 Base: `ryanhcode/sable` tag `mc1.21.1-2.0.6-neoforge`, commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6`.
-Fork version `2.0.6.2`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
+Fork version `2.0.6.3`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
 
 This fork keeps the **Sable 2.0.6 code base / embedded Veil 4.3.2** on purpose instead of merging 2.0.7. It works with
 the old Sodium stack (Sodium 0.8.13, Sodium Extra 0.9.5, Reese's Sodium Options 2.2.6) and with current client pack
-**1.2.22** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
+**1.2.24** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
 combo the official 2.0.6 already ran in pack 1.2.20. Patches below fix the 2.0.6 crash/data-corruption issues.
 Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 
@@ -22,6 +22,7 @@ Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 | 7 | `8a70820` | #1733, #571, #465 | `blockChanged` / client `drop` threw on missing plot holder; stale respawn/login points inside plot grid are rejected |
 | 8 | `6ab7b9c`, `bba88f1` | — | Version bump to `2.0.6.1`, fork metadata/issue tracker |
 | 9 | `b87c9bf` | Create #9104 | Client crash `Invalid block entity create:chute ... got Block{minecraft:void_air}` when a stale chunk slot keeps a Create ticker alive after teleport/respawn |
+| 10 | `485983a` | — | Players teleported to ~20.48M plot coordinates when sitting on a cannon / vehicle on a Sable sub-level (Create Big Cannons), plot-space coords saved to player NBT stayed corrupted on relog |
 
 ## 1. Chunk ticket guard — `chunkholder is null` (`#1704`)
 
@@ -163,14 +164,54 @@ Files:
 - `neoforge/src/main/java/dev/ryanhcode/sable/neoforge/mixin/compatibility/create/foundation/SmartBlockEntityAccessor.java`
 - `neoforge/src/main/resources/sable-neoforge.mixins.json`
 
+## 9. Player plot-space teleport guard (Create Big Cannons sitting on a Sable platform)
+
+**Symptom:** player stands on a Sable physical platform (ship/sub-level), sits on a Create Big Cannons cannon/carriage/seat
+and gets server-teleported ~20.48M blocks away to the raw plot center (`(20481033.5, 130, 20495363.5)` in the live incident).
+The server logs `moved too quickly! -2.047755E7, -61.2, -2.049365E7`; the two nearby ships unload; after relog the player is
+saved at those plot coordinates and keeps logging in there. The earlier 17:35:59 `create:chute ... void_air` client crash was a
+symptom of this same plot-space jump (ghost client chunk ticker).
+
+**Cause:** while mounting a vehicle/seat whose entity lives in a sub-level plot, Sable's `EntityMixin#positionRider` /
+`rideTick` kick hooks failed to pull the player out of plot space on the server in this Create Big Cannons setup. The raw
+vehicle passenger position is already inside the plot grid (~20.48M). `ServerPlayerMixin#startRiding` then either kept the
+server player at plot coordinates or sent an inverse-transformed position to the client; the next movement packet was
+transformed by `ServerboundMovePlayerPacketMixin`, producing a ~20M delta and a desync. Because the player was then at plot
+coordinates while not riding, saving wrote raw plot `Pos` without a `LoginPoint`, so the next login loaded the player inside
+the plot grid again (and triggered a new `moved too quickly!` at `/home`).
+
+**Fix (defense in depth):**
+- `util/PlotPositionGuard.java`: shared helpers to detect plot-grid positions and project them to world space through the
+  loaded sub-level's `logicalPose()`, with finite checks.
+- `entity_rotations_and_riding/ServerPlayerMixin`: on `tick` HEAD and `rideTick` TAIL, if the server player is inside plot
+  bounds, project them out (or restore the last safe world position, then world spawn); `startRiding`'s teleport wrapper now
+  resolves/ projects the target to world coordinates and uses the vanilla `connection.teleport` instead of sending a
+  hand-built plot-space `ClientboundPlayerPositionPacket`.
+- `entity_rotations_and_riding/LocalPlayerMixin`: same client-side `tick` HEAD / `rideTick` TAIL guard so the local client
+  player cannot stay at plot coordinates either.
+- `entity_rotations_and_riding/EntityMixin#sable$fixPassengerSaving`: projects a plot-space entity position before writing
+  the saved `Pos`; keeps the tracking-point LoginPoint logic for real sub-level riders.
+- `tracking_points/EntityMixin#sable$load`: if a saved raw `Pos` (without LoginPoint) lands in the plot grid, projects it
+  through the loaded sub-level or falls back to world spawn, healing existing corrupted player NBT on next login; existing
+  invalid LoginPoint rejection retained.
+- Rate-limited warnings (`Projected player ... out of sub-level plot space`) so future occurrences are visible without log
+  spam.
+
+Files:
+- `common/src/main/java/dev/ryanhcode/sable/util/PlotPositionGuard.java`
+- `common/src/main/java/dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/ServerPlayerMixin.java`
+- `common/src/main/java/dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/LocalPlayerMixin.java`
+- `common/src/main/java/dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/EntityMixin.java`
+- `common/src/main/java/dev/ryanhcode/sable/mixin/tracking_points/EntityMixin.java`
+
 ## Compatibility
 
 - MC 1.21.1, NeoForge 21.1.228+ (built against gradle.properties `neoforge_version=21.1.228`, tested on 21.1.264/268).
 - Create 6.0.10, Create Aeronautics bundled 1.3.3 (needs `sable [2.0.0,3.0.0)`), Create Big Cannons 5.11.7 (needs
   `sable [2.0.0,)`), Create Propulsion 2.1 (needs `sable [2.0.3,)`), AeroClaims 0.9.5, AeronauticsCompat 1.1.3 — all accept
-  `2.0.6.2`.
+  `2.0.6.3`.
 - Client compatibility: works both with the old Sodium stack (Sodium `0.8.13+mc1.21.1`, Sodium Extra `0.9.5+mc1.21.1`,
-  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.22** (external
+  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.24** (external
   `veil-neoforge-1.21.1-4.6.0.jar`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`); the
   external Veil 4.6.0 setup is identical to what official Sable 2.0.6 ran in pack 1.2.20.
 - Embedded: Veil 4.3.2, sable_rapier 2.0.6.1, sable-companion 1.6.0. Mod id remains `sable`, display name `Sable`.
@@ -178,17 +219,17 @@ Files:
 ## Verification
 
 - `.\gradlew.bat :neoforge:jar --no-daemon` — build successful (JDK 21, Gradle 9.5).
-- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.2.jar` (12 994 228 bytes,
-  SHA-256 `27dd7f95e91c3a78aafe2c5aa2a5a576fdb41f7dfb3f4c6caf3c3061d92f1204`); checked for `DistanceManagerMixin` /
-  `PlotDistanceManager`, `SmartBlockEntityTickerMixin` / `SmartBlockEntityAccessor`, mixin config entries, `sable`
-  version `2.0.6.2`, jarjar contents (Veil 4.3.2, companion 1.6.0, sable_rapier renamed 2.0.6.2 by the build).
-- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — mod loads on the dev server with Create 6.0.10, Veil 4.3.2 and no
-  mixin apply errors for the accessor mixin; the client ticker mixin is in the `client` list and is not loaded by a
-  dedicated server. A previous 2.0.6.1 run passed all 5 required tests; a 2.0.6.2 rerun hit the pre-existing flaky
-  `PhysicsTest.testContinuousCollision` body-removal crash (`Body has been removed` in
-  `RapierPhysicsPipeline.applyLinearAndAngularImpulse`, unrelated to the client mixin).
-- Live server verification pending after deployment: mount a Create Big Cannons cannon on a Sable ship, check no
-  `chunkholder is null` crash and no `Aborting entity get` stack spam; watch logs after player login/respawn.
-- Client crash verification: reproduce with Ukionni's `crash-2026-12-30_17.35.59-client.txt` scenario (teleport/respawn
-  while a Create chute first-ticks) on the pack with 2.0.6.2; the guard skips only the uninitialized first tick when the
-  chunk is `EmptyLevelChunk`, so normal chutes initialize on the next tick with a loaded chunk.
+- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.3.jar` (12 997 775 bytes,
+  SHA-256 `8f003b84861f454007c25410874876a747ce327941738edb008162573294157b`); checked for `DistanceManagerMixin` /
+  `PlotDistanceManager`, `SmartBlockEntityTickerMixin` / `SmartBlockEntityAccessor`, `PlotPositionGuard` and the updated
+  player/entity mixins, mixin config entries, `sable` version `2.0.6.3`, jarjar contents (Veil 4.3.2, companion 1.6.0,
+  sable_rapier renamed 2.0.6.3 by the build).
+- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — **All 5 required tests passed**; 3 optional upstream tests
+  (`physicstest.testgravity`, `physicstest.testsnag`, `assemblytest.testallblocks`) failed as optional; Sable 2.0.6.3
+  loaded on the dev server with Create 6.0.10, Veil 4.3.2 and no mixin apply errors. The player guards are not covered by an
+  automated player-ride test; verify live after deploy.
+- Client crash verification from 2.0.6.2 remains: the chute first-tick guard is included; all 2.0.6.1 fixes included.
+- Live server verification pending after deployment: stand on a Sable platform, sit on a Create Big Cannons cannon/carriage
+  and confirm no `moved too quickly!` ~20M jump, no ~20.48M plot coordinates in player NBT, ships stay loaded; relog while
+  standing on the ship and confirm login position remains world-space. Watch logs for `Projected player ... out of sub-level
+  plot space` warnings (should be absent or only on first recovery/login).

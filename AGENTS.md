@@ -11,12 +11,12 @@ Last verified: 2026-12-30.
 - Upstream base: `https://github.com/ryanhcode/sable`, tag `mc1.21.1-2.0.6-neoforge`,
   commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6` (exported as root commit; upstream git history is intentionally not imported).
 - Fork repo: `https://github.com/siiam96/ShitSable` (branch `main`). Remote must stay this URL.
-- Fork version: **`2.0.6.2`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
+- Fork version: **`2.0.6.3`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
 - License: **PolyForm Shield License 1.0.0** (`LICENSE.md`). Keep LICENSE/upstream credit in README and jar metadata; do not
   claim official Sable; don't send fork users' bug reports to upstream.
 - Why stay on 2.0.6 code base: **2.0.7 bumps Veil to 4.6.0** and we don't want to merge 2.0.7 blindly; we patch the exact
   2.0.6 crash/data bugs. The jar keeps upstream 2.0.6's embedded Veil 4.3.2 and is drop-in compatible with the live client
-  pack 1.2.22 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
+  pack 1.2.24 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
   `2.2.9`) — same combo official Sable 2.0.6 used in pack 1.2.20. It also still works with the legacy Sodium 0.8.13 /
   Sodium Extra 0.9.5 / Reese's 2.2.6 stack. Do not borrow 2.0.7 Java changes that assume Veil 4.6 APIs without checking.
 
@@ -30,7 +30,7 @@ installed, but not needed: Rust natives are prebuilt and committed in
 ```powershell
 # Main build (first run ~7 min: NeoForm decompile; later ~1 min incremental)
 .\gradlew.bat :neoforge:jar --no-daemon --console=plain
-# output: neoforge\build\libs\sable-neoforge-1.21.1-2.0.6.2.jar
+# output: neoforge\build\libs\sable-neoforge-1.21.1-2.0.6.3.jar
 
 # If build leaves old 2.0.6 jar around: .\gradlew.bat clean :neoforge:jar --no-daemon
 ```
@@ -38,10 +38,10 @@ installed, but not needed: Rust natives are prebuilt and committed in
 - Gradle may print "Lock for cache='...fabric-loom' held by pid ... vscode redhat.java" and wait; VS Code Java language
   server generates `common/bin`, `neoforge/bin`, etc. Those are ignored via `.gitignore` (`bin/`); never commit them.
 - Verify built jar quickly with Python:
-  - `META-INF/neoforge.mods.toml` has `version = "2.0.6.2"`, `issues` points to ShitSable;
+  - `META-INF/neoforge.mods.toml` has `version = "2.0.6.3"`, `issues` points to ShitSable;
   - `sable.mixins.json` contains `plot.DistanceManagerMixin`; `sable-neoforge.mixins.json` contains
     `compatibility.create.foundation.SmartBlockEntityAccessor` and `SmartBlockEntityTickerMixin`;
-  - `META-INF/jarjar/` has veil 4.3.2, sable-companion 1.6.0, sable_rapier (jarjar named by project version 2.0.6.2).
+  - `META-INF/jarjar/` has veil 4.3.2, sable-companion 1.6.0, sable_rapier (jarjar named by project version 2.0.6.3).
 - Git auth on this machine: global git credential is `gh auth git-credential` (account `dealinsu`, **no push access** to
   siiam96/ShitSable). Windows Credential Manager target `git:https://svintsow@github.com` holds a token that belongs to
   **siiam96** (admin on the repo). Read it only via `git credential fill`/Credential Manager into a variable — never print
@@ -71,6 +71,9 @@ Key patched files (see `PATCHES.md` for details):
   `mixin/tracking_points/EntityMixin.java` — missing plot holder guards + reject respawn/login inside plot grid (#1733/#571/#465).
 - `neoforge/.../mixin/compatibility/create/foundation/SmartBlockEntityTickerMixin.java` + `SmartBlockEntityAccessor.java`
   — client Create `SmartBlockEntity` first-tick guard against `EmptyLevelChunk` (`void_air` chute crash, Create #9104).
+- `util/PlotPositionGuard.java`, `mixin/entity/entity_rotations_and_riding/{ServerPlayerMixin,LocalPlayerMixin,EntityMixin}.java`,
+  `mixin/tracking_points/EntityMixin.java` — player plot-space teleport guard for sitting on CBC cannon/seat/vehicle on
+  a Sable sub-level (server/client tick+rideTick projection, safe startRiding teleport target, healed raw plot saves).
 
 ## 4. Upstream issue references (verified 2026-12-30)
 
@@ -113,7 +116,7 @@ Key patched files (see `PATCHES.md` for details):
   mod-compat mixin quirks, any Arclight/ModernFix/Lithium server mixin conflicts outside Sable (server config may disable
   ModernFix `paper_chunk_patches` separately).
 - Server access/queries are documented in `D:\launcher\AGENTS.md`; don't duplicate credentials here.
-- Release process: tag `v2.0.6.2` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.2.jar` +
+- Release process: tag `v2.0.6.3` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.3.jar` +
   SHA-256; push main to `https://github.com/siiam96/ShitSable.git`. Commit/push as siiam96; push only when user asked.
 
 ## 6. Current status (update at end of each session)
@@ -131,8 +134,11 @@ Key patched files (see `PATCHES.md` for details):
   `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.2` with jar + `.sha256` + `PATCHES-2.0.6.2.md`.
   Deployed server jar 2.0.6.2 to FTP (old 2.0.6.1 backed up) and published client pack `evolution` 1.2.22
   (manifest verified: only sable jar changed; new jar HTTP 200, old path 404; temp token/script cleaned).
-- Pending: restart server via hosting panel to load 2.0.6.2 (server still runs 2.0.6.1); live-test cannon-on-ship and
-  Ukionni chute crash scenario; monitor logs for `chunkholder is null` and `Aborting entity get` spam.
-- Note: `runGameTest` on 2.0.6.2 hit the pre-existing flaky required `PhysicsTest.testContinuousCollision` crash
-  (`Body has been removed` in `RapierPhysicsPipeline.applyLinearAndAngularImpulse`); 2.0.6.1 run had passed. Needs
-  investigation (do not pretend gametest is green).
+- Pending after 2.0.6.3 deploy: restart server via hosting panel; live-test sitting on CBC cannon/carriage on a Sable
+  platform (no ~20M teleport), relog while standing on ship, monitor `Projected player ... out of sub-level plot space`
+  warnings and `chunkholder is null`/`Aborting entity get`; Create: Factory 0.7b installed in pack 1.2.23.
+- `runGameTest` 2.0.6.3: **All 5 required tests passed**; 3 optional failed as expected (`physicstest.testgravity`,
+  `physicstest.testsnag`, `assemblytest.testallblocks`). Earlier 2.0.6.2 rerun had hit a flaky `PhysicsTest.testContinuousCollision`
+  Rapier body-removal crash; 2.0.6.1/2.0.6.3 passed. Keep noting it's flaky.
+- Addons: pack 1.2.23 installed `create_factory-0.7b-1.21.1.jar` (Create: Factory) on server + client; 1.2.23 based on 1.2.22.
+  Next pack version must be **1.2.24** (not 1.2.23) with sable 2.0.6.3.

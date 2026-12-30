@@ -1,3 +1,9 @@
+# ShitSable 2.0.6.3 (patched fork of Sable 2.0.6)
+
+- Stop players from being teleported to raw sub-level plot coordinates (~20.48M) when sitting on a Create Big Cannons cannon/carriage/seat on a Sable platform; project/restore plot-space positions on server tick/rideTick/startRiding and client tick/rideTick
+- Heal corrupted plot-space `Pos` on entity load/save and keep tracking-point LoginPoint behavior for real sub-level riders
+- 2.0.6.2 and 2.0.6.1 patches included (see below)
+
 # ShitSable 2.0.6.2 (patched fork of Sable 2.0.6)
 
 - Skip the first client tick of uninitialized Create `SmartBlockEntity` while the chunk is `EmptyLevelChunk`, fixing the `Invalid block entity create:chute ... void_air` client crash after chunk unload/teleport (Create #9104)
