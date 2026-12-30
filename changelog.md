@@ -1,2 +1,14 @@
+# ShitSable 2.0.6.1 (patched fork of Sable 2.0.6)
+
+- Guard `DistanceManager.addTicket/removeTicket` for plot chunks (fixes `ChunkMap.acquireGeneration` `chunkholder is null`, upstream #1704)
+- Write plot light data, chunk attachments and `isLightOn` into each chunk tag instead of the root plot tag
+- Backport 2.0.7 holding-chunk storage fixes (snapshot save, duplicate load guard, queueDeletion cleanup)
+- Fix removal pass skipping every other emptied sub-level and empty sub-level world-spanning AABB (#1722)
+- Clean up entity getter bounds reuse, reject non-finite/oversized transformed queries, rate-limit oversized AABB warning (#213, #823, #893)
+- Track active Rapier sub-level bodies on Java side, recover missing bodies on pose read, serialize zero velocity when body is gone (#1692, #1722)
+- Guard missing plot holder in server `blockChanged` / client `drop`, reject respawn/login points inside plot grid (#1733, #571, #465)
+
+# Upstream Sable 2.0.6
+
 - Fix an issue where Sable broke entities standing on fluids (like Striders)
 - Tweak some Sable fabric networking mixins to hopefully fix it up a bit
