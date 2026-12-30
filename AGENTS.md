@@ -97,13 +97,22 @@ Key patched files (see `PATCHES.md` for details):
 
 - Server: Epoch: Evolution on Arclight 1.21.1 (`arclight-1.21.1-1.0.2-SNAPSHOT-a3e2991`), NeoForge 21.1.264, Create 6.0.10,
   Create Big Cannons 5.11.7, Create Aeronautics bundled 1.3.3.
-- Deployment 2026-12-30:
-  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.2.jar` uploaded (SHA-256 `27dd7f...`); `2.0.6.1` moved to
-    `mods-backup-2026-12-30-2.0.6.1/`; original `2.0.6` is in `mods-backup-2026-12-30-orig206/`. Server still running
-    `2.0.6.1` in memory until panel restart (new jar picked up on next restart).
-  - Client CDN pack `evolution` **1.2.22** published 2026-12-30 15:52 UTC: based on 1.2.21, only changed
-    `mods/sable-neoforge-1.21.1-2.0.6.1.jar` → `mods/sable-neoforge-1.21.1-2.0.6.2.jar` (verified manifest diff: 1 file
-    added, 1 removed, 0 changed). Server keeps 1.2.20, 1.2.21, 1.2.22 (1.2.19 pruned).
+- Deployment 2026-12-30 (latest first):
+  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.3.jar` uploaded (SHA-256 `8f003b...`); `2.0.6.2` moved to
+    `mods-backup-2026-12-30-2.0.6.2/`, `2.0.6.1` in `mods-backup-2026-12-30-2.0.6.1/`, original `2.0.6` in
+    `mods-backup-2026-12-30-orig206/`. Server was restarted ~19:01 via panel and ran `2.0.6.2` + Create: Factory 0.7b;
+    it must be restarted again to load `2.0.6.3` (new jar picks up on restart).
+  - Client CDN pack `evolution` **1.2.24** published 2026-12-30 16:35 UTC: based on 1.2.23, only changed
+    `mods/sable-neoforge-1.21.1-2.0.6.2.jar` → `mods/sable-neoforge-1.21.1-2.0.6.3.jar` (verified manifest diff: 1 file
+    added, 1 removed, 0 changed). Server keeps 1.2.22, 1.2.23, 1.2.24 (1.2.21 pruned).
+  - `evolution` **1.2.23** published 15:58 UTC: 1.2.22 + `create_factory-0.7b-1.21.1.jar` (Create: Factory 0.7b);
+    server FTP mods has `create_factory-0.7b-1.21.1.jar`. Create: Factory startup spams 3 recipe parse errors for
+    `create_factory:caramel_*` referencing `create_confectionery` fluid (optional mod absent) — non-fatal.
+  - `evolution` **1.2.22** published 15:52 UTC: 1.2.21 + sable 2.0.6.2 (Create #9104 chute fix).
+  - 19:03–19:12 live incident: Ukionni standing on Sable platform, sitting on CBC cannon/carriage got kicked to raw
+    plot coords `(20481033.5, 130, 20495363.5)`; server logged `moved too quickly! -2.047755E7, -61.2, -2.049365E7`,
+    two ships unloaded, NBT saved plot Pos and relogs landed at plot coords; `/home`/`/warp` triggered the same warning
+    on move. This is what 2.0.6.3 fixes.
   - Earlier 2.0.6.1 was published in pack **1.2.21** (based on 1.2.20; external Veil 4.6.0 + Sodium 0.8.15 +
     sodium-extra 0.9.7 + reeses 2.2.9 + createbetterfps 1.1.6). Pack was updated externally to 1.2.18–1.2.20 while this fork
     was being built; always check live `latest.json` and base next publish on current version.
@@ -134,11 +143,17 @@ Key patched files (see `PATCHES.md` for details):
   `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.2` with jar + `.sha256` + `PATCHES-2.0.6.2.md`.
   Deployed server jar 2.0.6.2 to FTP (old 2.0.6.1 backed up) and published client pack `evolution` 1.2.22
   (manifest verified: only sable jar changed; new jar HTTP 200, old path 404; temp token/script cleaned).
+- 2026-12-30 19:3x local 2.0.6.3: patch commit `485983a` (player plot-space teleport guard) + `1467d1f` version/docs bump;
+  jar `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.3.jar` (12 997 775 bytes, SHA-256
+  `8f003b84861f454007c25410874876a747ce327941738edb008162573294157b`); pushed `main`, tag `v2.0.6.3`, GitHub release
+  `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.3` with jar + `.sha256` + `PATCHES-2.0.6.3.md`.
+  Deployed server jar 2.0.6.3 to FTP (old 2.0.6.2 backed up), published client pack `evolution` 1.2.24 (verified:
+  only sable jar changed, public jar 200, Create Factory still present, temp token/script cleaned).
 - Pending after 2.0.6.3 deploy: restart server via hosting panel; live-test sitting on CBC cannon/carriage on a Sable
   platform (no ~20M teleport), relog while standing on ship, monitor `Projected player ... out of sub-level plot space`
   warnings and `chunkholder is null`/`Aborting entity get`; Create: Factory 0.7b installed in pack 1.2.23.
 - `runGameTest` 2.0.6.3: **All 5 required tests passed**; 3 optional failed as expected (`physicstest.testgravity`,
   `physicstest.testsnag`, `assemblytest.testallblocks`). Earlier 2.0.6.2 rerun had hit a flaky `PhysicsTest.testContinuousCollision`
   Rapier body-removal crash; 2.0.6.1/2.0.6.3 passed. Keep noting it's flaky.
-- Addons: pack 1.2.23 installed `create_factory-0.7b-1.21.1.jar` (Create: Factory) on server + client; 1.2.23 based on 1.2.22.
-  Next pack version must be **1.2.24** (not 1.2.23) with sable 2.0.6.3.
+- Addons: pack 1.2.23 installed `create_factory-0.7b-1.21.1.jar` (Create: Factory) on server + client; still present in
+  1.2.24. Latest live pack is **1.2.24** with sable 2.0.6.3.
