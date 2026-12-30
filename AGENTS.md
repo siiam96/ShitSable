@@ -102,13 +102,18 @@ Key patched files (see `PATCHES.md` for details):
 - Server: Epoch: Evolution on Arclight 1.21.1 (`arclight-1.21.1-1.0.2-SNAPSHOT-a3e2991`), NeoForge 21.1.264, Create 6.0.10,
   Create Big Cannons 5.11.7, Create Aeronautics bundled 1.3.3.
 - Deployment 2026-12-30 (latest first):
+  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.4.jar` uploaded 2026-12-30 19:26 UTC (13 000 146 bytes, SHA-256
+    `0835849f88291ae67625322f901f91796bbbce65adaa508ae03d08b44b6711dc`); temporary diagnostic `2.0.6.3` jar moved to
+    `mods-backup-2026-12-30-2.0.6.3-diag/`; `2.0.6.2` in `mods-backup-2026-12-30-2.0.6.2/`, `2.0.6.1` in
+    `mods-backup-2026-12-30-2.0.6.1/`, original `2.0.6` in `mods-backup-2026-12-30-orig206/`. Server was running the
+    diagnostic `2.0.6.3` in memory and needs a restart via panel to load `2.0.6.4`.
+  - Client CDN pack `evolution` **1.2.25** published 2026-12-30 19:31 UTC: based on 1.2.24, only changed
+    `mods/sable-neoforge-1.21.1-2.0.6.3.jar` → `mods/sable-neoforge-1.21.1-2.0.6.4.jar` (verified manifest diff: 1 file
+    added, 1 removed, 0 changed; new jar HTTP 200 13000146 bytes, old jar 404). Server keeps 1.2.23, 1.2.24, 1.2.25
+    (1.2.22 pruned). Temp token/script/jar/zip cleaned.
   - Diagnostic build 2.0.6.3 (same filename, temporary stack-trace logger) uploaded ~17:17 UTC and server restarted ~17:22 UTC;
     diagnostic caught Arclight `ServerGamePacketListenerImplMixin_LowPriority.handleMoveVehicle` calling
     `ServerPlayer.absMoveTo` to plot coords on every vehicle packet. Temporary diag hooks removed in 2.0.6.4.
-  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.3.jar` uploaded (SHA-256 `8f003b...`); `2.0.6.2` moved to
-    `mods-backup-2026-12-30-2.0.6.2/`, `2.0.6.1` in `mods-backup-2026-12-30-2.0.6.1/`, original `2.0.6` in
-    `mods-backup-2026-12-30-orig206/`. Server was restarted ~19:01 via panel and ran `2.0.6.2` + Create: Factory 0.7b;
-    it must be restarted again to load `2.0.6.3` (new jar picks up on restart). (2.0.6.4 deploy replaces this jar.)
   - Client CDN pack `evolution` **1.2.24** published 2026-12-30 16:35 UTC: based on 1.2.23, only changed
     `mods/sable-neoforge-1.21.1-2.0.6.2.jar` → `mods/sable-neoforge-1.21.1-2.0.6.3.jar` (verified manifest diff: 1 file
     added, 1 removed, 0 changed). Server keeps 1.2.22, 1.2.23, 1.2.24 (1.2.21 pruned).
@@ -132,7 +137,7 @@ Key patched files (see `PATCHES.md` for details):
   mod-compat mixin quirks, any Arclight/ModernFix/Lithium server mixin conflicts outside Sable (server config may disable
   ModernFix `paper_chunk_patches` separately).
 - Server access/queries are documented in `D:\launcher\AGENTS.md`; don't duplicate credentials here.
-- Release process: tag `v2.0.6.4` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.4.jar` +
+- Release process: tag `v2.0.6.4` on main (done: `b134924`), build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.4.jar` +
   SHA-256; push main to `https://github.com/siiam96/ShitSable.git`. Commit/push as siiam96; push only when user asked.
 
 ## 6. Current status (update at end of each session)
@@ -156,11 +161,17 @@ Key patched files (see `PATCHES.md` for details):
   `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.3` with jar + `.sha256` + `PATCHES-2.0.6.3.md`.
   Deployed server jar 2.0.6.3 to FTP (old 2.0.6.2 backed up), published client pack `evolution` 1.2.24 (verified:
   only sable jar changed, public jar 200, Create Factory still present, temp token/script cleaned).
-- Pending after 2.0.6.3 deploy: restart server via hosting panel; live-test sitting on CBC cannon/carriage on a Sable
-  platform (no ~20M teleport), relog while standing on ship, monitor `Projected player ... out of sub-level plot space`
-  warnings and `chunkholder is null`/`Aborting entity get`; Create: Factory 0.7b installed in pack 1.2.23.
-- `runGameTest` 2.0.6.3: **All 5 required tests passed**; 3 optional failed as expected (`physicstest.testgravity`,
-  `physicstest.testsnag`, `assemblytest.testallblocks`). Earlier 2.0.6.2 rerun had hit a flaky `PhysicsTest.testContinuousCollision`
-  Rapier body-removal crash; 2.0.6.1/2.0.6.3 passed. Keep noting it's flaky.
+- 2026-12-30 22:2x local 2.0.6.4: fix commit `dcdfc8f` (Arclight vehicle-move plot teleport guards) + `b134924`
+  (version/docs/workflow bump to 2.0.6.4); jar `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.4.jar`
+  (13 000 146 bytes, SHA-256 `0835849f88291ae67625322f901f91796bbbce65adaa508ae03d08b44b6711dc`); pushed `main`, tag
+  `v2.0.6.4`, release `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.4` with jar + `.sha256` + `PATCHES-2.0.6.4.md`.
+  Deployed server jar 2.0.6.4 to FTP (diag 2.0.6.3 backed up) and published client pack `evolution` 1.2.25 (verified).
+- Pending after 2.0.6.4 deploy: restart server via hosting panel; live-test sitting on CBC cannon/carriage on a Sable
+  platform **and steering it** (no rubber-band / `moved too quickly!` ~20M, no `Projected player ... out of sub-level
+  plot space` spam, normal dismount/relog, no plot fallback when the contraption unloads); monitor `chunkholder is null` /
+  `Aborting entity get`; Create: Factory 0.7b installed in pack 1.2.23.
+- `runGameTest` 2.0.6.4: first run flaked on upstream `physicstest.testcontinuouscollision` (`Sublevel passed through
+  wall`); immediate rerun **All 5 required tests passed**; 3 optional failed as expected (`physicstest.testgravity`,
+  `physicstest.testsnag`, `assemblytest.testallblocks`). 2.0.6.3 had passed after the earlier body-removal flake.
 - Addons: pack 1.2.23 installed `create_factory-0.7b-1.21.1.jar` (Create: Factory) on server + client; still present in
-  1.2.24. Latest live pack is **1.2.24** with sable 2.0.6.3.
+  1.2.24 and 1.2.25. Latest live pack is **1.2.25** with sable 2.0.6.4.
