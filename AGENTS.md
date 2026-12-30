@@ -11,12 +11,12 @@ Last verified: 2026-12-30.
 - Upstream base: `https://github.com/ryanhcode/sable`, tag `mc1.21.1-2.0.6-neoforge`,
   commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6` (exported as root commit; upstream git history is intentionally not imported).
 - Fork repo: `https://github.com/siiam96/ShitSable` (branch `main`). Remote must stay this URL.
-- Fork version: **`2.0.6.3`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
+- Fork version: **`2.0.6.4`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
 - License: **PolyForm Shield License 1.0.0** (`LICENSE.md`). Keep LICENSE/upstream credit in README and jar metadata; do not
   claim official Sable; don't send fork users' bug reports to upstream.
 - Why stay on 2.0.6 code base: **2.0.7 bumps Veil to 4.6.0** and we don't want to merge 2.0.7 blindly; we patch the exact
   2.0.6 crash/data bugs. The jar keeps upstream 2.0.6's embedded Veil 4.3.2 and is drop-in compatible with the live client
-  pack 1.2.24 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
+  pack 1.2.25 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
   `2.2.9`) — same combo official Sable 2.0.6 used in pack 1.2.20. It also still works with the legacy Sodium 0.8.13 /
   Sodium Extra 0.9.5 / Reese's 2.2.6 stack. Do not borrow 2.0.7 Java changes that assume Veil 4.6 APIs without checking.
 
@@ -30,7 +30,7 @@ installed, but not needed: Rust natives are prebuilt and committed in
 ```powershell
 # Main build (first run ~7 min: NeoForm decompile; later ~1 min incremental)
 .\gradlew.bat :neoforge:jar --no-daemon --console=plain
-# output: neoforge\build\libs\sable-neoforge-1.21.1-2.0.6.3.jar
+# output: neoforge\build\libs\sable-neoforge-1.21.1-2.0.6.4.jar
 
 # If build leaves old 2.0.6 jar around: .\gradlew.bat clean :neoforge:jar --no-daemon
 ```
@@ -38,10 +38,10 @@ installed, but not needed: Rust natives are prebuilt and committed in
 - Gradle may print "Lock for cache='...fabric-loom' held by pid ... vscode redhat.java" and wait; VS Code Java language
   server generates `common/bin`, `neoforge/bin`, etc. Those are ignored via `.gitignore` (`bin/`); never commit them.
 - Verify built jar quickly with Python:
-  - `META-INF/neoforge.mods.toml` has `version = "2.0.6.3"`, `issues` points to ShitSable;
+  - `META-INF/neoforge.mods.toml` has `version = "2.0.6.4"`, `issues` points to ShitSable;
   - `sable.mixins.json` contains `plot.DistanceManagerMixin`; `sable-neoforge.mixins.json` contains
     `compatibility.create.foundation.SmartBlockEntityAccessor` and `SmartBlockEntityTickerMixin`;
-  - `META-INF/jarjar/` has veil 4.3.2, sable-companion 1.6.0, sable_rapier (jarjar named by project version 2.0.6.3).
+  - `META-INF/jarjar/` has veil 4.3.2, sable-companion 1.6.0, sable_rapier (jarjar named by project version 2.0.6.4).
 - Git auth on this machine: global git credential is `gh auth git-credential` (account `dealinsu`, **no push access** to
   siiam96/ShitSable). Windows Credential Manager target `git:https://svintsow@github.com` holds a token that belongs to
   **siiam96** (admin on the repo). Read it only via `git credential fill`/Credential Manager into a variable — never print
@@ -71,9 +71,13 @@ Key patched files (see `PATCHES.md` for details):
   `mixin/tracking_points/EntityMixin.java` — missing plot holder guards + reject respawn/login inside plot grid (#1733/#571/#465).
 - `neoforge/.../mixin/compatibility/create/foundation/SmartBlockEntityTickerMixin.java` + `SmartBlockEntityAccessor.java`
   — client Create `SmartBlockEntity` first-tick guard against `EmptyLevelChunk` (`void_air` chute crash, Create #9104).
-- `util/PlotPositionGuard.java`, `mixin/entity/entity_rotations_and_riding/{ServerPlayerMixin,LocalPlayerMixin,EntityMixin}.java`,
-  `mixin/tracking_points/EntityMixin.java` — player plot-space teleport guard for sitting on CBC cannon/seat/vehicle on
-  a Sable sub-level (server/client tick+rideTick projection, safe startRiding teleport target, healed raw plot saves).
+- `util/PlotPositionGuard.java`, `mixin/entity/entity_rotations_and_riding/{ServerPlayerMixin,LocalPlayerMixin,EntityMixin,LivingEntityMixin}.java`,
+  `mixin/entity/entities_stick_sublevels/player/{ServerPlayerMixin,ServerGamePacketListenerImplMixin}.java`,
+  `mixin/tracking_points/EntityMixin.java` — player plot-space teleport guard: Arclight `handleMoveVehicle` calls
+  `ServerPlayer.absMoveTo(plot)` on every vehicle packet when riding CBC cannon on Sable sub-level; guard cancels
+  ServerPlayer absMoveTo/dismountTo into plot bounds, repairs in connection tick before resetPosition, skips inherited
+  pose delta for plot-space positions, resolves dismount/fallback height via sub-level projection or last safe world pos
+  (`PlotPositionGuard.rememberWorldPos` / `resolveOutOfPlot`).
 
 ## 4. Upstream issue references (verified 2026-12-30)
 
@@ -98,10 +102,13 @@ Key patched files (see `PATCHES.md` for details):
 - Server: Epoch: Evolution on Arclight 1.21.1 (`arclight-1.21.1-1.0.2-SNAPSHOT-a3e2991`), NeoForge 21.1.264, Create 6.0.10,
   Create Big Cannons 5.11.7, Create Aeronautics bundled 1.3.3.
 - Deployment 2026-12-30 (latest first):
+  - Diagnostic build 2.0.6.3 (same filename, temporary stack-trace logger) uploaded ~17:17 UTC and server restarted ~17:22 UTC;
+    diagnostic caught Arclight `ServerGamePacketListenerImplMixin_LowPriority.handleMoveVehicle` calling
+    `ServerPlayer.absMoveTo` to plot coords on every vehicle packet. Temporary diag hooks removed in 2.0.6.4.
   - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.3.jar` uploaded (SHA-256 `8f003b...`); `2.0.6.2` moved to
     `mods-backup-2026-12-30-2.0.6.2/`, `2.0.6.1` in `mods-backup-2026-12-30-2.0.6.1/`, original `2.0.6` in
     `mods-backup-2026-12-30-orig206/`. Server was restarted ~19:01 via panel and ran `2.0.6.2` + Create: Factory 0.7b;
-    it must be restarted again to load `2.0.6.3` (new jar picks up on restart).
+    it must be restarted again to load `2.0.6.3` (new jar picks up on restart). (2.0.6.4 deploy replaces this jar.)
   - Client CDN pack `evolution` **1.2.24** published 2026-12-30 16:35 UTC: based on 1.2.23, only changed
     `mods/sable-neoforge-1.21.1-2.0.6.2.jar` → `mods/sable-neoforge-1.21.1-2.0.6.3.jar` (verified manifest diff: 1 file
     added, 1 removed, 0 changed). Server keeps 1.2.22, 1.2.23, 1.2.24 (1.2.21 pruned).
@@ -125,7 +132,7 @@ Key patched files (see `PATCHES.md` for details):
   mod-compat mixin quirks, any Arclight/ModernFix/Lithium server mixin conflicts outside Sable (server config may disable
   ModernFix `paper_chunk_patches` separately).
 - Server access/queries are documented in `D:\launcher\AGENTS.md`; don't duplicate credentials here.
-- Release process: tag `v2.0.6.3` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.3.jar` +
+- Release process: tag `v2.0.6.4` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.4.jar` +
   SHA-256; push main to `https://github.com/siiam96/ShitSable.git`. Commit/push as siiam96; push only when user asked.
 
 ## 6. Current status (update at end of each session)

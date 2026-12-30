@@ -1,3 +1,9 @@
+# ShitSable 2.0.6.4 (patched fork of Sable 2.0.6)
+
+- Stop Arclight's `handleMoveVehicle` from moving a cannon rider into raw plot coordinates on every vehicle move packet; `ServerPlayer.absMoveTo` / `dismountTo` into plot bounds are projected back to world space
+- Add connection-tick plot guard before `resetPosition`; skip Sable's inherited world-space pose delta when a player is stuck in plot space; fix dismount height/position fallback when the sub-level is unloaded
+- 2.0.6.3, 2.0.6.2 and 2.0.6.1 patches included (see below)
+
 # ShitSable 2.0.6.3 (patched fork of Sable 2.0.6)
 
 - Stop players from being teleported to raw sub-level plot coordinates (~20.48M) when sitting on a Create Big Cannons cannon/carriage/seat on a Sable platform; project/restore plot-space positions on server tick/rideTick/startRiding and client tick/rideTick

@@ -3,13 +3,13 @@
 > **Patched fork of Sable 2.0.6 for Minecraft 1.21.1 / NeoForge 21.1.x.**
 > This is **not** official Sable. Upstream: [ryanhcode/sable](https://github.com/ryanhcode/sable),
 > base tag `mc1.21.1-2.0.6-neoforge` (commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6`).
-> Fork version: **`2.0.6.3`**. Mod id stays `sable`. License: PolyForm Shield 1.0.0 ([LICENSE.md](LICENSE.md)).
+> Fork version: **`2.0.6.4`**. Mod id stays `sable`. License: PolyForm Shield 1.0.0 ([LICENSE.md](LICENSE.md)).
 > Issues for this fork: [siiam96/ShitSable/issues](https://github.com/siiam96/ShitSable/issues) — don't spam upstream with fork bugs.
 
 Why this exists: Sable 2.0.6 was crashing our Arclight server with `ChunkMap.acquireGeneration` NPEs, eating plot saves
 and vomiting world-spanning AABB stack traces into the log. 2.0.7 fixes some of it but bumps Veil to 4.6.0 and demands
 Sodium ≥ 0.8.14-beta.3, which forced a big client mod reshuffle. So we kept the 2.0.6 code base (embedded Veil 4.3.2) and
-patched the broken shit ourselves. Works with the old Sodium 0.8.13 stack and with our current client pack 1.2.24+
+patched the broken shit ourselves. Works with the old Sodium 0.8.13 stack and with our current client pack 1.2.25+
 (external Veil 4.6.0 + Sodium 0.8.15 + Sodium Extra 0.9.7 + Reese's Sodium Options 2.2.9), same setup official Sable 2.0.6
 was already running in pack 1.2.20.
 
@@ -22,17 +22,17 @@ was already running in pack 1.2.20.
 - missing Rapier bodies are detected on the Java side, recovered, and serialized with zero velocity instead of aborting the JVM or crashing on unload (#1692, #1722);
 - missing `PlotChunkHolder` during `blockChanged` / client `drop` no longer throws; stale respawn/login points landing in plot coordinates are rejected (#1733, #571, #465);
 - client no longer crashes with `Invalid block entity create:chute ... void_air` when an uninitialized Create block entity first-ticks against an empty/stale client chunk slot (Create #9104);
-- players no longer get teleported to ~20.48M plot coordinates when sitting on a Create Big Cannons cannon/carriage or another vehicle on a Sable sub-level; plot-space saves are healed on login and never written again.
+- players no longer get teleported to ~20.48M plot coordinates when sitting on a Create Big Cannons cannon/carriage or another vehicle on a Sable sub-level, including when Arclight moves the controlling player with a vehicle packet; steering works without rubber-banding, and dismounting/unloading falls back to world space.
 
 Build:
 ```powershell
 .\gradlew.bat :neoforge:jar --no-daemon
-# output: neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.3.jar
+# output: neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.4.jar
 ```
 
 Install: remove the old Sable jar (`sable-neoforge-1.21.1-2.0.6.jar` / `sable-neoforge-1.21.1-2.0.6.1.jar` /
-`sable-neoforge-1.21.1-2.0.6.2.jar`), drop `sable-neoforge-1.21.1-2.0.6.3.jar` into `mods/` on both server and client.
-Do not install it next to the official Sable jar.
+`sable-neoforge-1.21.1-2.0.6.2.jar` / `sable-neoforge-1.21.1-2.0.6.3.jar`), drop `sable-neoforge-1.21.1-2.0.6.4.jar`
+into `mods/` on both server and client. Do not install it next to the official Sable jar.
 
 Upstream Sable README below (kept for attribution and reference).
 

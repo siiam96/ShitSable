@@ -1,11 +1,11 @@
-# ShitSable 2.0.6.3 — patch notes and root causes
+# ShitSable 2.0.6.4 — patch notes and root causes
 
 Base: `ryanhcode/sable` tag `mc1.21.1-2.0.6-neoforge`, commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6`.
-Fork version `2.0.6.3`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
+Fork version `2.0.6.4`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
 
 This fork keeps the **Sable 2.0.6 code base / embedded Veil 4.3.2** on purpose instead of merging 2.0.7. It works with
 the old Sodium stack (Sodium 0.8.13, Sodium Extra 0.9.5, Reese's Sodium Options 2.2.6) and with current client pack
-**1.2.24** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
+**1.2.25** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
 combo the official 2.0.6 already ran in pack 1.2.20. Patches below fix the 2.0.6 crash/data-corruption issues.
 Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 
@@ -23,6 +23,7 @@ Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 | 8 | `6ab7b9c`, `bba88f1` | — | Version bump to `2.0.6.1`, fork metadata/issue tracker |
 | 9 | `b87c9bf` | Create #9104 | Client crash `Invalid block entity create:chute ... got Block{minecraft:void_air}` when a stale chunk slot keeps a Create ticker alive after teleport/respawn |
 | 10 | `485983a` | — | Players teleported to ~20.48M plot coordinates when sitting on a cannon / vehicle on a Sable sub-level (Create Big Cannons), plot-space coords saved to player NBT stayed corrupted on relog |
+| 11 | `dcdfc8f` | — | Arclight `handleMoveVehicle` moves the controlling player to the sub-level vehicle's plot-space packet position every vehicle move packet; player rubber-banded/disconnected and dismounts on unload could land in plot space |
 
 ## 1. Chunk ticket guard — `chunkholder is null` (`#1704`)
 
@@ -204,14 +205,57 @@ Files:
 - `common/src/main/java/dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/EntityMixin.java`
 - `common/src/main/java/dev/ryanhcode/sable/mixin/tracking_points/EntityMixin.java`
 
+## 10. Arclight vehicle-move plot teleport (riding a CBC cannon on a Sable ship)
+
+**Symptom (after 2.0.6.3 guard):** sitting on a Create Big Cannons `pitch_contraption` mounted on a Sable sub-level made
+the server log `Projected player ... out of sub-level plot space` every tick, rubber-banded the client, produced
+`moved too quickly! -2.047755E7, ...` and could disconnect/timeout the player. Dismounting when the contraption unloaded
+also put the player into plot space.
+
+**Root cause (live diagnostic stack traces):**
+- Create Big Cannons' cannon contraption lives at raw sub-level plot coordinates on the server (e.g.
+  `(20481033.5, 130.0, 20495363.5)`). When the player controls it, the client sends `ServerboundMoveVehiclePacket` with
+  those plot-space coordinates.
+- **Arclight's** `ServerGamePacketListenerImplMixin.handleMoveVehicle` moves *both* the root vehicle and the
+  `ServerPlayer` to the packet position via `ServerPlayer.absMoveTo(plotX, plotY, plotZ, ...)`. Vanilla/NeoForge only
+  resyncs the passenger through `vehicle.positionRider`, which Sable's `sable$onPositionRider` hook then projects to
+  world; Arclight's extra player move bypassed Sable and left the player in plot space.
+- Sable's `entity.entities_stick_sublevels.player.ServerPlayerMixin.tick` then added the world-space ship pose delta to
+  the plot-space player position each tick (scattering positions across the plot plane), while
+  `ServerGamePacketListenerImpl.tick` pinned `firstGood` to the plot position. On chunk unload, `dismountVehicle` used
+  the raw plot position/height; if the player's plot chunk was not entity-ticking, the old tick guard never ran.
+
+**Fix (2.0.6.4):**
+- `entity_rotations_and_riding/EntityMixin#sable$guardPlotAbsMoveTo`: any `ServerPlayer.absMoveTo(...)` into the plot
+  grid is cancelled and re-issued at the resolved world position (loaded sub-level projection, last safe world pos, or
+  spawn). This stops Arclight's `handleMoveVehicle` (and any other direct move) from putting a player into plot space
+  while keeping the vehicle itself in its plot space.
+- `entities_stick_sublevels/player/ServerGamePacketListenerImplMixin#sable$guardPlayerPlotSpace` (HEAD of `tick`, before
+  `resetPosition`): repairs a plot-space player server-side and sends the client position packet; remembers last safe
+  world position every tick.
+- `entities_stick_sublevels/player/ServerPlayerMixin#tick`: skip the inherited world-space pose delta when the player is
+  already in plot-space (no more scatter amplification).
+- `entity_rotations_and_riding/LivingEntityMixin`: `dismountVehicle` wrapper now resolves plot-grid dismount positions
+  even when `getContaining` returns null (unloaded/removed sub-level falls back to last safe world position / vehicle
+  world projection); `sable$maxAltitude` no longer returns raw plot Y when the sub-level is gone.
+- `entity_rotations_and_riding/ServerPlayerMixin`: `dismountTo(plot)` guard; tick/rideTick guards now use shared
+  `PlotPositionGuard.resolveOutOfPlot` (tracks last safe world position per player).
+- 2.0.6.3 fixes (chute client crash, login/save healing, tracking points) remain included; `PlotPositionGuard` no longer
+  keeps the temporary diagnostic stack-trace logger.
+
+Files:
+- `common/src/main/java/dev/ryanhcode/sable/util/PlotPositionGuard.java`
+- `common/src/main/java/dev/ryanhcode/sable/mixin/entity/entity_rotations_and_riding/{EntityMixin,ServerPlayerMixin,LivingEntityMixin}.java`
+- `common/src/main/java/dev/ryanhcode/sable/mixin/entity/entities_stick_sublevels/player/{ServerPlayerMixin,ServerGamePacketListenerImplMixin}.java`
+
 ## Compatibility
 
 - MC 1.21.1, NeoForge 21.1.228+ (built against gradle.properties `neoforge_version=21.1.228`, tested on 21.1.264/268).
 - Create 6.0.10, Create Aeronautics bundled 1.3.3 (needs `sable [2.0.0,3.0.0)`), Create Big Cannons 5.11.7 (needs
   `sable [2.0.0,)`), Create Propulsion 2.1 (needs `sable [2.0.3,)`), AeroClaims 0.9.5, AeronauticsCompat 1.1.3 — all accept
-  `2.0.6.3`.
+  `2.0.6.4`.
 - Client compatibility: works both with the old Sodium stack (Sodium `0.8.13+mc1.21.1`, Sodium Extra `0.9.5+mc1.21.1`,
-  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.24** (external
+  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.25** (external
   `veil-neoforge-1.21.1-4.6.0.jar`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`); the
   external Veil 4.6.0 setup is identical to what official Sable 2.0.6 ran in pack 1.2.20.
 - Embedded: Veil 4.3.2, sable_rapier 2.0.6.1, sable-companion 1.6.0. Mod id remains `sable`, display name `Sable`.
@@ -219,17 +263,17 @@ Files:
 ## Verification
 
 - `.\gradlew.bat :neoforge:jar --no-daemon` — build successful (JDK 21, Gradle 9.5).
-- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.3.jar` (12 997 775 bytes,
-  SHA-256 `8f003b84861f454007c25410874876a747ce327941738edb008162573294157b`); checked for `DistanceManagerMixin` /
-  `PlotDistanceManager`, `SmartBlockEntityTickerMixin` / `SmartBlockEntityAccessor`, `PlotPositionGuard` and the updated
-  player/entity mixins, mixin config entries, `sable` version `2.0.6.3`, jarjar contents (Veil 4.3.2, companion 1.6.0,
-  sable_rapier renamed 2.0.6.3 by the build).
-- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — **All 5 required tests passed**; 3 optional upstream tests
-  (`physicstest.testgravity`, `physicstest.testsnag`, `assemblytest.testallblocks`) failed as optional; Sable 2.0.6.3
-  loaded on the dev server with Create 6.0.10, Veil 4.3.2 and no mixin apply errors. The player guards are not covered by an
-  automated player-ride test; verify live after deploy.
-- Client crash verification from 2.0.6.2 remains: the chute first-tick guard is included; all 2.0.6.1 fixes included.
-- Live server verification pending after deployment: stand on a Sable platform, sit on a Create Big Cannons cannon/carriage
-  and confirm no `moved too quickly!` ~20M jump, no ~20.48M plot coordinates in player NBT, ships stay loaded; relog while
-  standing on the ship and confirm login position remains world-space. Watch logs for `Projected player ... out of sub-level
-  plot space` warnings (should be absent or only on first recovery/login).
+- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.4.jar` (13 000 146 bytes,
+  SHA-256 `0835849f88291ae67625322f901f91796bbbce65adaa508ae03d08b44b6711dc`); checked version `2.0.6.4` in
+  `META-INF/neoforge.mods.toml`, new mixin methods present in `EntityMixin`, `ServerPlayerMixin`,
+  `ServerGamePacketListenerImplMixin` and `LivingEntityMixin`.
+- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — first 2.0.6.4 run failed the upstream physics flake
+  `physicstest.testcontinuouscollision` (`Sublevel passed through wall`); immediate rerun **passed all 5 required tests**;
+  3 optional tests failed as expected (`physicstest.testgravity`, `physicstest.testsnag`, `assemblytest.testallblocks`).
+  Sable 2.0.6.4 loaded with Create 6.0.10 / Veil 4.3.2 and no mixin apply errors. Player riding is not covered by an
+  automated test; verify live.
+- 2.0.6.3 live diagnostic confirmed Arclight's `handleMoveVehicle` -> `ServerPlayer.absMoveTo(plot)` call every vehicle
+  packet; the 2.0.6.4 guard blocks that call. Live server verification pending after deploy: sit on the cannon on the
+  Sable platform, steer/aim it, confirm no `Projected player ... out of sub-level plot space` spam, no rubber-banding,
+  no `moved too quickly!`, dismount normally and relog; check that riding survives contraption unload without plot-space
+  fallback.
