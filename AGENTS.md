@@ -99,8 +99,11 @@ Key patched files (see `PATCHES.md` for details):
 
 ## 6. Current status (update at end of each session)
 
-- 2026-12-30: base 2.0.6 imported as root commit (945 files) in `D:\ShitSable`; 7 patch commits + version/metadata commits;
-  `:neoforge:jar` build succeeded; jar built at `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.1.jar`.
-- Pending: docs commit, final rebuild after metadata changes, push `main` + tag `v2.0.6.1` + GitHub release, deploy to
-  server + publish client pack 1.2.17 (base 1.2.14 + this jar), live test on server (cannon on Sable ship; check logs for
-  `chunkholder is null` / `Aborting entity get` spam). No live test yet — compile verified only.
+- 2026-12-30: base 2.0.6 imported as root commit (945 files) in `D:\ShitSable`; 7 patch commits + version/metadata/docs/ci commits;
+  `:neoforge:jar` build succeeded; jar built at `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.1.jar`
+  (12 992 229 bytes, SHA-256 `177546cca6357f283cf8e49d8d55ce7addab992ff23f780e2e526a5c1ed2d724`).
+- `:neoforge:runGameTest` ran: all 5 required tests passed; 3 optional tests failed (`physicstest.testgravity`,
+  `physicstest.testsnag`, `assemblytest.testallblocks`); no mixin errors, Sable 2.0.6.1 loaded with Veil 4.3.2.
+- Pending: push `main` + tag `v2.0.6.1` + GitHub release, deploy to server + publish client pack 1.2.17
+  (base 1.2.14 + this jar), live test on server (cannon on Sable ship; check logs for `chunkholder is null` /
+  `Aborting entity get` spam). No live server test yet.

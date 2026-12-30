@@ -153,7 +153,12 @@ Files:
 ## Verification
 
 - `.\gradlew.bat :neoforge:jar --no-daemon` — build successful (JDK 21, Gradle 9.5).
-- Built jar checked for `DistanceManagerMixin` / `PlotDistanceManager`, mixin config entry, `sable` version `2.0.6.1`,
-  jarjar contents (Veil 4.3.2, companion 1.6.0, sable_rapier 2.0.6.1).
+- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.1.jar` (12 992 229 bytes,
+  SHA-256 `177546cca6357f283cf8e49d8d55ce7addab992ff23f780e2e526a5c1ed2d724`); checked for `DistanceManagerMixin` /
+  `PlotDistanceManager`, mixin config entry, `sable` version `2.0.6.1`, jarjar contents (Veil 4.3.2, companion 1.6.0,
+  sable_rapier 2.0.6.1).
+- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — all 5 required game tests passed (`All 5 required tests passed`);
+  3 optional upstream tests (`physicstest.testgravity`, `physicstest.testsnag`, `assemblytest.testallblocks`) failed as
+  optional; Sable 2.0.6.1 loaded with Veil 4.3.2 and Rapier scene on the dev server, no mixin apply errors.
 - Live server verification pending after deployment: mount a Create Big Cannons cannon on a Sable ship, check no
   `chunkholder is null` crash and no `Aborting entity get` stack spam; watch logs after player login/respawn.
