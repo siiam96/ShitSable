@@ -95,21 +95,25 @@ Key patched files (see `PATCHES.md` for details):
 - Server: Epoch: Evolution on Arclight 1.21.1 (`arclight-1.21.1-1.0.2-SNAPSHOT-a3e2991`), NeoForge 21.1.264, Create 6.0.10,
   Create Big Cannons 5.11.7, Create Aeronautics bundled 1.3.3.
 - Deployment 2026-12-30:
-  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.1.jar` uploaded (SHA-256 `177546...`), original 2.0.6 moved to
-    `mods-backup-2026-12-30-orig206/`. Server was still running old jar until panel restart.
-  - Client CDN pack `evolution` **1.2.21** published: based on 1.2.20 (which had official Sable 2.0.6 + external Veil 4.6.0 +
-    Sodium 0.8.15/sodium-extra 0.9.7/reeses 2.2.9/createbetterfps 1.1.6); only changed
-    `mods/sable-neoforge-1.21.1-2.0.6.jar` → `mods/sable-neoforge-1.21.1-2.0.6.1.jar`. Cloud pack API pruned 1.2.18; versions
-    now 1.2.19, 1.2.20, 1.2.21. Public manifest verified, old sable path 404.
-  - Note: pack was updated externally to 1.2.18–1.2.20 while this fork was being built; always check live `latest.json` and
-    base next publish on current version, not on old 1.2.14 snapshots.
+  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.2.jar` uploaded (SHA-256 `27dd7f...`); `2.0.6.1` moved to
+    `mods-backup-2026-12-30-2.0.6.1/`; original `2.0.6` is in `mods-backup-2026-12-30-orig206/`. Server still running
+    `2.0.6.1` in memory until panel restart (new jar picked up on next restart).
+  - Client CDN pack `evolution` **1.2.22** published 2026-12-30 15:52 UTC: based on 1.2.21, only changed
+    `mods/sable-neoforge-1.21.1-2.0.6.1.jar` → `mods/sable-neoforge-1.21.1-2.0.6.2.jar` (verified manifest diff: 1 file
+    added, 1 removed, 0 changed). Server keeps 1.2.20, 1.2.21, 1.2.22 (1.2.19 pruned).
+  - Earlier 2.0.6.1 was published in pack **1.2.21** (based on 1.2.20; external Veil 4.6.0 + Sodium 0.8.15 +
+    sodium-extra 0.9.7 + reeses 2.2.9 + createbetterfps 1.1.6). Pack was updated externally to 1.2.18–1.2.20 while this fork
+    was being built; always check live `latest.json` and base next publish on current version.
+  - Client crash `crash-2026-12-30_17.35.59-client.txt` (Ukionni) at 17:35:59 was Create #9104 chute first-tick against
+    `EmptyLevelChunk` (`void_air`), not a server crash; 2.0.6.2 guards it. Server log 17:35:59 only shows `Ukionni lost
+    connection: Disconnected` and reconnect at 17:39:28.
 - Upstream 2.0.7 known fixes already included: `ServerLevelPlot.save` chunkTag writes; holding chunk storage fixes; plus our
   extra `isLightOn` fix (2.0.7 still writes it to root `tag`).
 - Known remaining upstream 2.0.6 issues not patched (do not claim fixed): other Sable physics/collision bugs, broad
   mod-compat mixin quirks, any Arclight/ModernFix/Lithium server mixin conflicts outside Sable (server config may disable
   ModernFix `paper_chunk_patches` separately).
 - Server access/queries are documented in `D:\launcher\AGENTS.md`; don't duplicate credentials here.
-- Release process: tag `v2.0.6.1` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.1.jar` +
+- Release process: tag `v2.0.6.2` on main, build jar, verify, `gh release create` with `sable-neoforge-1.21.1-2.0.6.2.jar` +
   SHA-256; push main to `https://github.com/siiam96/ShitSable.git`. Commit/push as siiam96; push only when user asked.
 
 ## 6. Current status (update at end of each session)
@@ -119,9 +123,16 @@ Key patched files (see `PATCHES.md` for details):
   (12 992 229 bytes, SHA-256 `177546cca6357f283cf8e49d8d55ce7addab992ff23f780e2e526a5c1ed2d724`).
 - `:neoforge:runGameTest` ran: all 5 required tests passed; 3 optional tests failed (`physicstest.testgravity`,
   `physicstest.testsnag`, `assemblytest.testallblocks`); no mixin errors, Sable 2.0.6.1 loaded with Veil 4.3.2.
-- 2026-12-30: repo pushed to `https://github.com/siiam96/ShitSable`, branch `main`, tag `v2.0.6.1`, GitHub release
-  `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.1` with jar + `.sha256` + `PATCHES-2.0.6.1.md`.
-  CI workflow `.github/workflows/build.yml` added; release tagged commit `2a122c7`.
-- Deployed: server mods jar replaced with `2.0.6.1` (original backed up); client pack `evolution` published as `1.2.21`.
-- Pending: restart server via hosting panel (not possible over FTP) and live-test cannon-on-ship scenario; monitor logs
-  for `chunkholder is null` and `Aborting entity get` spam. No live server test yet.
+- 2026-12-30 2.0.6.1: pushed to `https://github.com/siiam96/ShitSable`, tag `v2.0.6.1`, release with jar + `.sha256` +
+  `PATCHES-2.0.6.1.md`; CI workflow `build.yml` added at `2a122c7`; deployed server jar 2.0.6.1 + pack 1.2.21.
+- 2026-12-30 18:5x local 2.0.6.2: patch commit `b87c9bf` (Create #9104 client chute/EmptyLevelChunk guard) + `01bf426`
+  version/docs bump; jar `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.2.jar` (12 994 228 bytes, SHA-256
+  `27dd7f95e91c3a78aafe2c5aa2a5a576fdb41f7dfb3f4c6caf3c3061d92f1204`); pushed `main`, tag `v2.0.6.2`, GitHub release
+  `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.2` with jar + `.sha256` + `PATCHES-2.0.6.2.md`.
+  Deployed server jar 2.0.6.2 to FTP (old 2.0.6.1 backed up) and published client pack `evolution` 1.2.22
+  (manifest verified: only sable jar changed; new jar HTTP 200, old path 404; temp token/script cleaned).
+- Pending: restart server via hosting panel to load 2.0.6.2 (server still runs 2.0.6.1); live-test cannon-on-ship and
+  Ukionni chute crash scenario; monitor logs for `chunkholder is null` and `Aborting entity get` spam.
+- Note: `runGameTest` on 2.0.6.2 hit the pre-existing flaky required `PhysicsTest.testContinuousCollision` crash
+  (`Body has been removed` in `RapierPhysicsPipeline.applyLinearAndAngularImpulse`); 2.0.6.1 run had passed. Needs
+  investigation (do not pretend gametest is green).
