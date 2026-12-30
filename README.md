@@ -35,7 +35,7 @@ Upstream Sable README below (kept for attribution and reference).
 
 ---
 
-<p align="center"><img src="./.idea/icon.png" alt="Logo" width="200"></p>
+<p align="center"><img src="./neoforge/src/main/resources/icon.png" alt="Logo" width="200"></p>
 <h1 align="center">Sable<br>
 <div align="center">
    <a href="https://discord.gg/createaeronautics">
