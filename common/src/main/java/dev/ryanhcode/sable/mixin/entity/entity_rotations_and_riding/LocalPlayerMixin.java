@@ -7,6 +7,7 @@ import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.util.PlotPositionGuard;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -29,8 +30,42 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin extends Player {
 
+    @Unique
+    private Vec3 sable$lastSafeWorldPos;
+
     public LocalPlayerMixin(final Level level, final BlockPos blockPos, final float f, final GameProfile gameProfile) {
         super(level, blockPos, f, gameProfile);
+    }
+
+    @Unique
+    private void sable$projectOutOfPlot() {
+        final Vec3 pos = this.position();
+        if (!PlotPositionGuard.isInsidePlotBounds(this.level(), pos)) {
+            if (PlotPositionGuard.isFinite(pos)) {
+                this.sable$lastSafeWorldPos = pos;
+            }
+            return;
+        }
+
+        Vec3 projected = PlotPositionGuard.projectOutOfPlot(this.level(), pos);
+        if (projected == null && PlotPositionGuard.isFinite(this.sable$lastSafeWorldPos)) {
+            projected = this.sable$lastSafeWorldPos;
+        }
+        if (projected != null) {
+            this.setPos(projected.x, projected.y, projected.z);
+            this.sable$lastSafeWorldPos = projected;
+            EntitySubLevelUtil.setOldPosNoMovement(this);
+        }
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void sable$guardPlotPosition(final CallbackInfo ci) {
+        this.sable$projectOutOfPlot();
+    }
+
+    @Inject(method = "rideTick", at = @At("TAIL"))
+    private void sable$guardPlotPositionWhileRiding(final CallbackInfo ci) {
+        this.sable$projectOutOfPlot();
     }
 
     @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;", ordinal =  0))

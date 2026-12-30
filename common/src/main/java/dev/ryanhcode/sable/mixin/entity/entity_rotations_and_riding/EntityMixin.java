@@ -135,17 +135,25 @@ public abstract class EntityMixin {
             return instance.put(string, tag);
         }
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.vehicle);
-        if (subLevel != null) {
+        final SubLevel vehicleSubLevel = Sable.HELPER.getContaining(this.vehicle);
+        final SubLevel selfSubLevel = Sable.HELPER.getContaining(this.level(), this.position());
+        if (selfSubLevel != null) {
+            final Vec3 projected = dev.ryanhcode.sable.util.PlotPositionGuard.projectOutOfPlot(this.level(), this.position());
+            if (projected != null) {
+                this.setPos(projected);
+            }
+        }
+
+        if (vehicleSubLevel != null || selfSubLevel != null) {
             final Tag newPositionTag = this.newDoubleList(
                     this.getX(),
                     this.getY(),
                     this.getZ()
             );
 
-            if ((Object)this instanceof final ServerPlayer serverPlayer) {
+            if (vehicleSubLevel != null && (Object)this instanceof final ServerPlayer serverPlayer) {
                 final SubLevelTrackingPointSavedData data = SubLevelTrackingPointSavedData.getOrLoad((ServerLevel) this.level());
-                final UUID loginPointUUID = data.generateTrackingPoint(serverPlayer, (ServerSubLevel) subLevel);
+                final UUID loginPointUUID = data.generateTrackingPoint(serverPlayer, (ServerSubLevel) vehicleSubLevel);
                 if (loginPointUUID != null) {
                     instance.putUUID("LoginPoint", loginPointUUID);
                 }

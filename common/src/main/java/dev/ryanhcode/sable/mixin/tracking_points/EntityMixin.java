@@ -1,14 +1,18 @@
 package dev.ryanhcode.sable.mixin.tracking_points;
 
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.entity.EntitySubLevelUtil;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.mixinterface.player_freezing.PlayerFreezeExtension;
 import dev.ryanhcode.sable.sublevel.tracking_points.SubLevelTrackingPointSavedData;
+import dev.ryanhcode.sable.util.PlotPositionGuard;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,6 +29,8 @@ public abstract class EntityMixin {
 
     @Inject(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;setPosRaw(DDD)V", shift = At.Shift.AFTER))
     private void sable$load(final CompoundTag compoundTag, final CallbackInfo ci) {
+        boolean appliedLoginPoint = false;
+
         if (compoundTag.contains("LoginPoint")) {
             final SubLevelTrackingPointSavedData data = SubLevelTrackingPointSavedData.getOrLoad((ServerLevel) this.level);
             final SubLevelTrackingPointSavedData.TakenLoginPoint point = data.take(compoundTag.getUUID("LoginPoint"), true);
@@ -36,17 +42,34 @@ public abstract class EntityMixin {
                 if (!Double.isFinite(position.x()) || !Double.isFinite(position.y()) || !Double.isFinite(position.z())
                         || (container != null && container.inBounds(Mth.floor(position.x()) >> 4, Mth.floor(position.z()) >> 4))) {
                     Sable.LOGGER.warn("Ignoring saved login point at {} because it lands inside plot coordinates (upstream #1733)", position);
-                    return;
+                } else {
+                    this.setPosRaw(position.x(), position.y(), position.z());
+                    appliedLoginPoint = true;
+
+                    if (point.subLevelId() != null && this instanceof final PlayerFreezeExtension extension) {
+                        extension.sable$freezeTo(point.subLevelId(), point.localAnchor().add(0.0, 0.2, 0.0));
+                    }
+
+                    // kick them out of vehicle
+                    compoundTag.remove("RootVehicle");
                 }
+            }
+        }
 
-                this.setPosRaw(position.x(), position.y(), position.z());
-
-                if (point.subLevelId() != null && this instanceof final PlayerFreezeExtension extension) {
-                    extension.sable$freezeTo(point.subLevelId(), point.localAnchor().add(0.0, 0.2, 0.0));
+        if (!appliedLoginPoint && this.level instanceof final ServerLevel serverLevel) {
+            final Entity self = (Entity) (Object) this;
+            if (EntitySubLevelUtil.shouldKick(self)) {
+                final Vec3 rawPos = self.position();
+                if (PlotPositionGuard.isInsidePlotBounds(serverLevel, rawPos)) {
+                    Vec3 safe = PlotPositionGuard.projectOutOfPlot(serverLevel, rawPos);
+                    if (safe == null) {
+                        final BlockPos spawn = serverLevel.getSharedSpawnPos();
+                        safe = new Vec3(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5);
+                    }
+                    Sable.LOGGER.warn("Ignoring saved plot-space position {} for {}; moving to {}",
+                            rawPos, self.getName().getString(), safe);
+                    this.setPosRaw(safe.x, safe.y, safe.z);
                 }
-
-                // kick them out of vehicle
-                compoundTag.remove("RootVehicle");
             }
         }
     }
