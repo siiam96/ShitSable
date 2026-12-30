@@ -2,6 +2,7 @@ package dev.ryanhcode.sable.mixin.plot;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.datafixers.DataFixer;
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,9 @@ public class ServerChunkCacheMixin {
 
     @Unique
     private EmptyLevelChunk sable$emptyChunk;
+
+    @Unique
+    private long sable$lastMissingHolderWarn;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     public void init(final ServerLevel serverLevel, final LevelStorageSource.LevelStorageAccess levelStorageAccess, final DataFixer dataFixer, final StructureTemplateManager structureTemplateManager,
@@ -141,7 +145,13 @@ public class ServerChunkCacheMixin {
             final PlotChunkHolder holder = container.getChunkHolder(pos);
 
             if (holder == null) {
-                throw new UnsupportedOperationException("Cannot change blocks in nonexistent plot holder");
+                final long now = System.currentTimeMillis();
+                if (now - this.sable$lastMissingHolderWarn > 30_000L) {
+                    this.sable$lastMissingHolderWarn = now;
+                    Sable.LOGGER.warn("Ignoring blockChanged in plot at {} without a PlotChunkHolder (probably a stale respawn/login point inside plot coordinates, upstream #1733)", blockPos);
+                }
+                ci.cancel();
+                return;
             }
 
             holder.blockChanged(blockPos);

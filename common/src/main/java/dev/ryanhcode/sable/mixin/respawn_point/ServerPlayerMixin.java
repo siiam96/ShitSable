@@ -2,6 +2,7 @@ package dev.ryanhcode.sable.mixin.respawn_point;
 
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.SubLevelHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.mixinterface.player_freezing.PlayerFreezeExtension;
 import dev.ryanhcode.sable.mixinterface.respawn_point.ServerPlayerRespawnExtension;
@@ -19,6 +20,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -169,7 +171,15 @@ public abstract class ServerPlayerMixin implements ServerPlayerRespawnExtension 
                 return Optional.empty();
             }
 
-            // TODO: do validation here
+            final double pointX = point.position().x();
+            final double pointZ = point.position().z();
+            final SubLevelContainer container = SubLevelContainer.getContainer(level);
+            if (!Double.isFinite(pointX) || !Double.isFinite(point.position().y()) || !Double.isFinite(pointZ)
+                    || (container != null && container.inBounds(Mth.floor(pointX) >> 4, Mth.floor(pointZ) >> 4))) {
+                Sable.LOGGER.warn("Rejecting saved respawn point at {} because it lands inside plot coordinates (upstream #1733)", point.position());
+                this.sable$respawnPoint = null;
+                return Optional.empty();
+            }
 
             if (point.subLevelId() != null) {
                 this.sable$queuedFreeze = Pair.of(point.subLevelId(), point.localAnchor());

@@ -1,9 +1,12 @@
 package dev.ryanhcode.sable.mixin.tracking_points;
 
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.mixinterface.player_freezing.PlayerFreezeExtension;
 import dev.ryanhcode.sable.sublevel.tracking_points.SubLevelTrackingPointSavedData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import org.joml.Vector3dc;
@@ -28,6 +31,14 @@ public abstract class EntityMixin {
 
             if (point != null) {
                 final Vector3dc position = point.position();
+                final ServerLevel serverLevel = (ServerLevel) this.level;
+                final SubLevelContainer container = SubLevelContainer.getContainer(serverLevel);
+                if (!Double.isFinite(position.x()) || !Double.isFinite(position.y()) || !Double.isFinite(position.z())
+                        || (container != null && container.inBounds(Mth.floor(position.x()) >> 4, Mth.floor(position.z()) >> 4))) {
+                    Sable.LOGGER.warn("Ignoring saved login point at {} because it lands inside plot coordinates (upstream #1733)", position);
+                    return;
+                }
+
                 this.setPosRaw(position.x(), position.y(), position.z());
 
                 if (point.subLevelId() != null && this instanceof final PlayerFreezeExtension extension) {

@@ -84,8 +84,9 @@ public abstract class ClientChunkCacheMixin implements DebugChunkProviderAttachm
         final SubLevelContainer container = this.sable$getPlotContainer();
 
         if (container.inBounds(chunkPos)) {
+            // Plot chunks are owned by Sable. Ignore stray forget-chunk packets instead of throwing a
+            // Network Protocol Error on the client (upstream #1733).
             ci.cancel();
-            throw new UnsupportedOperationException("Cannot drop chunks in plot");
         }
     }
 
