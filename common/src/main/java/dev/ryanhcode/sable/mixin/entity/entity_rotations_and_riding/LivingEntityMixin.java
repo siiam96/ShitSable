@@ -58,29 +58,30 @@ public abstract class LivingEntityMixin extends Entity{
     }
 
     @WrapOperation(method = "dismountVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;dismountTo(DDD)V"))
-    public void sable$onDismountVehicle(final LivingEntity instance, final double x, final double y, final double z, final Operation<Void> original) {
+    public void sable$onDismountVehicle(final LivingEntity instance, final double x, final double y, final double z, final Operation<Void> original, @Local(argsOnly = true) final Entity vehicle) {
         final Vec3 dismountPosition = new Vec3(x, y, z);
-        final SubLevel subLevel = Sable.HELPER.getContaining(instance.level(), dismountPosition);
-
-        if (subLevel == null) {
+        if (!dev.ryanhcode.sable.util.PlotPositionGuard.isInsidePlotBounds(instance.level(), dismountPosition)) {
             original.call(instance, x, y, z);
             return;
         }
 
-        final Vec3 pos = subLevel.logicalPose().transformPosition(dismountPosition);
-        original.call(instance, pos.x, pos.y, pos.z);
+        Vec3 safe = dev.ryanhcode.sable.util.PlotPositionGuard.resolveOutOfPlot(instance.level(), dismountPosition, instance);
+        if (!dev.ryanhcode.sable.util.PlotPositionGuard.isFinite(safe)) {
+            final Vec3 vehicleWorld = dev.ryanhcode.sable.util.PlotPositionGuard.projectOutOfPlot(vehicle.level(), vehicle.position());
+            safe = vehicleWorld != null ? vehicleWorld : instance.position();
+        }
+        original.call(instance, safe.x, safe.y, safe.z);
     }
 
     @Redirect(method = "dismountVehicle", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(DD)D"))
     public double sable$maxAltitude(final double a, final double b, @Local(argsOnly = true) final Entity vehicle) {
         final Vec3 vehiclePos = vehicle.position();
-        final SubLevel subLevel = Sable.HELPER.getContaining(vehicle);
-
-        if (subLevel != null) {
-            return Math.max(this.getY(), subLevel.logicalPose().transformPosition(vehiclePos).y);
-        } else {
-            return Math.max(a, b);
+        if (dev.ryanhcode.sable.util.PlotPositionGuard.isInsidePlotBounds(vehicle.level(), vehiclePos)) {
+            final Vec3 projected = dev.ryanhcode.sable.util.PlotPositionGuard.projectOutOfPlot(vehicle.level(), vehiclePos);
+            final double vehicleY = projected != null ? projected.y : this.getY();
+            return Math.max(this.getY(), vehicleY);
         }
+        return Math.max(a, b);
     }
 
 }

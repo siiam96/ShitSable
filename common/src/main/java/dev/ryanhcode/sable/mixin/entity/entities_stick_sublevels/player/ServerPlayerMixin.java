@@ -29,6 +29,10 @@ public abstract class ServerPlayerMixin extends Entity {
 
     @Inject(method = "tick", at = @At("HEAD"))
     public void tick(final CallbackInfo ci) {
+        if (dev.ryanhcode.sable.util.PlotPositionGuard.isInsidePlotBounds(this.level(), this.position())) {
+            return;
+        }
+
         final SubLevel trackingSubLevel = Sable.HELPER.getTrackingSubLevel(this);
 
         if (trackingSubLevel != null && !trackingSubLevel.isRemoved()) {

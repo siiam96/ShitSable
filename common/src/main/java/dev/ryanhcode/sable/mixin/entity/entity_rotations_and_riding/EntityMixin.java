@@ -86,6 +86,24 @@ public abstract class EntityMixin {
 
     @Shadow public abstract Vec3 getDeltaMovement();
 
+    @Inject(method = "absMoveTo(DDDFF)V", at = @At("HEAD"), cancellable = true)
+    private void sable$guardPlotAbsMoveTo(final double x, final double y, final double z, final float yRot, final float xRot, final CallbackInfo ci) {
+        if (!((Object) this instanceof final ServerPlayer player)) {
+            return;
+        }
+        final Vec3 requested = new Vec3(x, y, z);
+        if (!dev.ryanhcode.sable.util.PlotPositionGuard.isInsidePlotBounds(this.level, requested)) {
+            return;
+        }
+        final Vec3 safe = dev.ryanhcode.sable.util.PlotPositionGuard.resolveOutOfPlot(this.level, requested, player);
+        if (!dev.ryanhcode.sable.util.PlotPositionGuard.isFinite(safe)) {
+            return;
+        }
+        ci.cancel();
+        dev.ryanhcode.sable.util.PlotPositionGuard.rememberWorldPos(player, safe);
+        ((Entity) (Object) this).absMoveTo(safe.x, safe.y, safe.z, yRot, xRot);
+    }
+
     @WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;horizontalDistance()D"))
     private double sable$fixWalkDistance(final Vec3 vec, final Operation<Double> original) {
         final Quaterniondc orientation = EntitySubLevelUtil.getCustomEntityOrientation((Entity) (Object) this, 1.0f);
