@@ -1,3 +1,8 @@
+# ShitSable 2.0.6.2 (patched fork of Sable 2.0.6)
+
+- Skip the first client tick of uninitialized Create `SmartBlockEntity` while the chunk is `EmptyLevelChunk`, fixing the `Invalid block entity create:chute ... void_air` client crash after chunk unload/teleport (Create #9104)
+- 2.0.6.1 patches included (see below)
+
 # ShitSable 2.0.6.1 (patched fork of Sable 2.0.6)
 
 - Guard `DistanceManager.addTicket/removeTicket` for plot chunks (fixes `ChunkMap.acquireGeneration` `chunkholder is null`, upstream #1704)

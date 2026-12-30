@@ -1,11 +1,11 @@
-# ShitSable 2.0.6.1 — patch notes and root causes
+# ShitSable 2.0.6.2 — patch notes and root causes
 
 Base: `ryanhcode/sable` tag `mc1.21.1-2.0.6-neoforge`, commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6`.
-Fork version `2.0.6.1`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
+Fork version `2.0.6.2`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
 
 This fork keeps the **Sable 2.0.6 code base / embedded Veil 4.3.2** on purpose instead of merging 2.0.7. It works with
 the old Sodium stack (Sodium 0.8.13, Sodium Extra 0.9.5, Reese's Sodium Options 2.2.6) and with current client pack
-**1.2.21** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
+**1.2.22** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
 combo the official 2.0.6 already ran in pack 1.2.20. Patches below fix the 2.0.6 crash/data-corruption issues.
 Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 
@@ -21,6 +21,7 @@ Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 | 6 | `dc491e3` | #1692, #1722 | Rapier body desync: Java-side active-body tracking, safe `remove`, recover before pose read, zero-velocity serialize instead of JVM abort / `Body has been removed` crash |
 | 7 | `8a70820` | #1733, #571, #465 | `blockChanged` / client `drop` threw on missing plot holder; stale respawn/login points inside plot grid are rejected |
 | 8 | `6ab7b9c`, `bba88f1` | — | Version bump to `2.0.6.1`, fork metadata/issue tracker |
+| 9 | `b87c9bf` | Create #9104 | Client crash `Invalid block entity create:chute ... got Block{minecraft:void_air}` when a stale chunk slot keeps a Create ticker alive after teleport/respawn |
 
 ## 1. Chunk ticket guard — `chunkholder is null` (`#1704`)
 
@@ -141,14 +142,35 @@ Files:
 - `common/src/main/java/dev/ryanhcode/sable/mixin/respawn_point/ServerPlayerMixin.java`
 - `common/src/main/java/dev/ryanhcode/sable/mixin/tracking_points/EntityMixin.java`
 
+## 8. Create SmartBlockEntity first-tick guard (`Create #9104`)
+
+**Symptom:** client crashes while ticking a Create block entity with
+`Invalid block entity create:chute // com.simibubi.create.content.logistics.chute.ChuteBlockEntity state at BlockPos{...}, got Block{minecraft:void_air}`
+in `ChuteBlockEntity.onAdded -> SmartBlockEntity.refreshBlockState -> BlockEntity.validateBlockState`.
+
+**Cause:** not Sable. `ClientChunkCache.drop` does nothing for chunks outside the new view range, so after a teleport or
+respawn a chunk can stay in its storage slot with block entity tickers still alive while `Level#getBlockState` already
+answers from `EmptyLevelChunk` (`void_air`). An uninitialized Create `SmartBlockEntity` ticking in that window runs
+`initialize()`, and `ChuteBlockEntity.onAdded` calls `refreshBlockState()` on the empty chunk state. This is Create issue
+[#9104](https://github.com/Creators-of-Create/Create/issues/9104); upstream is still open in Create 6.0.10.
+
+**Fix:** `SmartBlockEntityTickerMixin` (client, Create compat) cancels the tick of an **uninitialized** `SmartBlockEntity`
+while `level.getChunk(pos) instanceof EmptyLevelChunk`. `initialized` stays false, so once the real chunk is back the
+block entity runs its normal first tick and initializes. Initialized block entities are untouched.
+
+Files:
+- `neoforge/src/main/java/dev/ryanhcode/sable/neoforge/mixin/compatibility/create/foundation/SmartBlockEntityTickerMixin.java`
+- `neoforge/src/main/java/dev/ryanhcode/sable/neoforge/mixin/compatibility/create/foundation/SmartBlockEntityAccessor.java`
+- `neoforge/src/main/resources/sable-neoforge.mixins.json`
+
 ## Compatibility
 
 - MC 1.21.1, NeoForge 21.1.228+ (built against gradle.properties `neoforge_version=21.1.228`, tested on 21.1.264/268).
 - Create 6.0.10, Create Aeronautics bundled 1.3.3 (needs `sable [2.0.0,3.0.0)`), Create Big Cannons 5.11.7 (needs
   `sable [2.0.0,)`), Create Propulsion 2.1 (needs `sable [2.0.3,)`), AeroClaims 0.9.5, AeronauticsCompat 1.1.3 — all accept
-  `2.0.6.1`.
+  `2.0.6.2`.
 - Client compatibility: works both with the old Sodium stack (Sodium `0.8.13+mc1.21.1`, Sodium Extra `0.9.5+mc1.21.1`,
-  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.21** (external
+  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.22** (external
   `veil-neoforge-1.21.1-4.6.0.jar`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`); the
   external Veil 4.6.0 setup is identical to what official Sable 2.0.6 ran in pack 1.2.20.
 - Embedded: Veil 4.3.2, sable_rapier 2.0.6.1, sable-companion 1.6.0. Mod id remains `sable`, display name `Sable`.
@@ -156,12 +178,17 @@ Files:
 ## Verification
 
 - `.\gradlew.bat :neoforge:jar --no-daemon` — build successful (JDK 21, Gradle 9.5).
-- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.1.jar` (12 992 229 bytes,
-  SHA-256 `177546cca6357f283cf8e49d8d55ce7addab992ff23f780e2e526a5c1ed2d724`); checked for `DistanceManagerMixin` /
-  `PlotDistanceManager`, mixin config entry, `sable` version `2.0.6.1`, jarjar contents (Veil 4.3.2, companion 1.6.0,
-  sable_rapier 2.0.6.1).
-- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — all 5 required game tests passed (`All 5 required tests passed`);
-  3 optional upstream tests (`physicstest.testgravity`, `physicstest.testsnag`, `assemblytest.testallblocks`) failed as
-  optional; Sable 2.0.6.1 loaded with Veil 4.3.2 and Rapier scene on the dev server, no mixin apply errors.
+- Built jar: `neoforge/build/libs/sable-neoforge-1.21.1-2.0.6.2.jar` (12 994 228 bytes,
+  SHA-256 `27dd7f95e91c3a78aafe2c5aa2a5a576fdb41f7dfb3f4c6caf3c3061d92f1204`); checked for `DistanceManagerMixin` /
+  `PlotDistanceManager`, `SmartBlockEntityTickerMixin` / `SmartBlockEntityAccessor`, mixin config entries, `sable`
+  version `2.0.6.2`, jarjar contents (Veil 4.3.2, companion 1.6.0, sable_rapier renamed 2.0.6.2 by the build).
+- `.\gradlew.bat :neoforge:runGameTest --no-daemon` — mod loads on the dev server with Create 6.0.10, Veil 4.3.2 and no
+  mixin apply errors for the accessor mixin; the client ticker mixin is in the `client` list and is not loaded by a
+  dedicated server. A previous 2.0.6.1 run passed all 5 required tests; a 2.0.6.2 rerun hit the pre-existing flaky
+  `PhysicsTest.testContinuousCollision` body-removal crash (`Body has been removed` in
+  `RapierPhysicsPipeline.applyLinearAndAngularImpulse`, unrelated to the client mixin).
 - Live server verification pending after deployment: mount a Create Big Cannons cannon on a Sable ship, check no
   `chunkholder is null` crash and no `Aborting entity get` stack spam; watch logs after player login/respawn.
+- Client crash verification: reproduce with Ukionni's `crash-2026-12-30_17.35.59-client.txt` scenario (teleport/respawn
+  while a Create chute first-ticks) on the pack with 2.0.6.2; the guard skips only the uninitialized first tick when the
+  chunk is `EmptyLevelChunk`, so normal chutes initialize on the next tick with a loaded chunk.

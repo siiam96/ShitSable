@@ -11,12 +11,12 @@ Last verified: 2026-12-30.
 - Upstream base: `https://github.com/ryanhcode/sable`, tag `mc1.21.1-2.0.6-neoforge`,
   commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6` (exported as root commit; upstream git history is intentionally not imported).
 - Fork repo: `https://github.com/siiam96/ShitSable` (branch `main`). Remote must stay this URL.
-- Fork version: **`2.0.6.1`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
+- Fork version: **`2.0.6.2`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
 - License: **PolyForm Shield License 1.0.0** (`LICENSE.md`). Keep LICENSE/upstream credit in README and jar metadata; do not
   claim official Sable; don't send fork users' bug reports to upstream.
 - Why stay on 2.0.6 code base: **2.0.7 bumps Veil to 4.6.0** and we don't want to merge 2.0.7 blindly; we patch the exact
   2.0.6 crash/data bugs. The jar keeps upstream 2.0.6's embedded Veil 4.3.2 and is drop-in compatible with the live client
-  pack 1.2.21 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
+  pack 1.2.22 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
   `2.2.9`) — same combo official Sable 2.0.6 used in pack 1.2.20. It also still works with the legacy Sodium 0.8.13 /
   Sodium Extra 0.9.5 / Reese's 2.2.6 stack. Do not borrow 2.0.7 Java changes that assume Veil 4.6 APIs without checking.
 
@@ -30,7 +30,7 @@ installed, but not needed: Rust natives are prebuilt and committed in
 ```powershell
 # Main build (first run ~7 min: NeoForm decompile; later ~1 min incremental)
 .\gradlew.bat :neoforge:jar --no-daemon --console=plain
-# output: neoforge\build\libs\sable-neoforge-1.21.1-2.0.6.1.jar
+# output: neoforge\build\libs\sable-neoforge-1.21.1-2.0.6.2.jar
 
 # If build leaves old 2.0.6 jar around: .\gradlew.bat clean :neoforge:jar --no-daemon
 ```
@@ -38,9 +38,10 @@ installed, but not needed: Rust natives are prebuilt and committed in
 - Gradle may print "Lock for cache='...fabric-loom' held by pid ... vscode redhat.java" and wait; VS Code Java language
   server generates `common/bin`, `neoforge/bin`, etc. Those are ignored via `.gitignore` (`bin/`); never commit them.
 - Verify built jar quickly with Python:
-  - `META-INF/neoforge.mods.toml` has `version = "2.0.6.1"`, `issues` points to ShitSable;
-  - `sable.mixins.json` contains `plot.DistanceManagerMixin`;
-  - `META-INF/jarjar/` has veil 4.3.2, sable-companion 1.6.0, sable_rapier 2.0.6.1.
+  - `META-INF/neoforge.mods.toml` has `version = "2.0.6.2"`, `issues` points to ShitSable;
+  - `sable.mixins.json` contains `plot.DistanceManagerMixin`; `sable-neoforge.mixins.json` contains
+    `compatibility.create.foundation.SmartBlockEntityAccessor` and `SmartBlockEntityTickerMixin`;
+  - `META-INF/jarjar/` has veil 4.3.2, sable-companion 1.6.0, sable_rapier (jarjar named by project version 2.0.6.2).
 - Git auth on this machine: global git credential is `gh auth git-credential` (account `dealinsu`, **no push access** to
   siiam96/ShitSable). Windows Credential Manager target `git:https://svintsow@github.com` holds a token that belongs to
   **siiam96** (admin on the repo). Read it only via `git credential fill`/Credential Manager into a variable — never print
@@ -68,6 +69,8 @@ Key patched files (see `PATCHES.md` for details):
   `sublevel/system/SubLevelPhysicsSystem.java`, `sublevel/storage/serialization/SubLevelSerializer.java` — missing native body guards (#1692/#1722).
 - `mixin/plot/ServerChunkCacheMixin.java`, `ClientChunkCacheMixin.java`, `mixin/respawn_point/ServerPlayerMixin.java`,
   `mixin/tracking_points/EntityMixin.java` — missing plot holder guards + reject respawn/login inside plot grid (#1733/#571/#465).
+- `neoforge/.../mixin/compatibility/create/foundation/SmartBlockEntityTickerMixin.java` + `SmartBlockEntityAccessor.java`
+  — client Create `SmartBlockEntity` first-tick guard against `EmptyLevelChunk` (`void_air` chute crash, Create #9104).
 
 ## 4. Upstream issue references (verified 2026-12-30)
 
@@ -83,6 +86,9 @@ Key patched files (see `PATCHES.md` for details):
   from stale respawn/login point in plot coordinates; guards + validation added.
 - **#213** (closed, ryanhcode: "Big cannons is fixing this on their end"), **#893** (open log spam), **#823** (open
   vehicle AABB spam) — oversized AABB log spam via entity getter; cleaned + rate-limited. Upstream main still has the old getter code.
+- **Create #9104** (open, Create 6.0.10): client crash `Invalid block entity create:chute ... got Block{minecraft:void_air}`
+  in `SmartBlockEntity.refreshBlockState` after a stale client chunk slot leaves a block entity ticker alive while
+  `getBlockState` answers from `EmptyLevelChunk`. Not Sable's bug; guarded in Sable's Create compat layer.
 
 ## 5. Compatibility pins / deployment context
 
