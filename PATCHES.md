@@ -3,9 +3,10 @@
 Base: `ryanhcode/sable` tag `mc1.21.1-2.0.6-neoforge`, commit `ad8b4d377741fbd923f4d863b2cf9e462daff9a6`.
 Fork version `2.0.6.1`, mod id `sable`, MC 1.21.1, NeoForge 21.1.x. License remains PolyForm Shield 1.0.0 (`LICENSE.md`).
 
-This fork stays on **Sable 2.0.6 / Veil 4.3.2** on purpose: 2.0.7 embeds Veil 4.6.0, which requires Sodium
-`0.8.14-beta.3+mc1.21.1` or newer. Our client pack is pinned to Sodium `0.8.13+mc1.21.1`, Sodium Extra `0.9.5`,
-Reese's Sodium Options `2.2.6`. Patches below fix the 2.0.6 crash/data-corruption issues without forcing a Sodium/Veil bump.
+This fork keeps the **Sable 2.0.6 code base / embedded Veil 4.3.2** on purpose instead of merging 2.0.7. It works with
+the old Sodium stack (Sodium 0.8.13, Sodium Extra 0.9.5, Reese's Sodium Options 2.2.6) and with current client pack
+**1.2.21** (external Veil `4.6.0`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`) — same
+combo the official 2.0.6 already ran in pack 1.2.20. Patches below fix the 2.0.6 crash/data-corruption issues.
 Also supersedes the still-broken 2.0.7 `isLightOn` root-tag write.
 
 ## Patch inventory
@@ -146,8 +147,10 @@ Files:
 - Create 6.0.10, Create Aeronautics bundled 1.3.3 (needs `sable [2.0.0,3.0.0)`), Create Big Cannons 5.11.7 (needs
   `sable [2.0.0,)`), Create Propulsion 2.1 (needs `sable [2.0.3,)`), AeroClaims 0.9.5, AeronauticsCompat 1.1.3 — all accept
   `2.0.6.1`.
-- Client pins for this fork: Sodium `0.8.13+mc1.21.1`, Sodium Extra `0.9.5+mc1.21.1`, Reese's Sodium Options
-  `2.2.6-mc1.21.1` (same as client pack 1.2.14). Do **not** pair with Sodium 0.8.15 / Veil 4.6.0.
+- Client compatibility: works both with the old Sodium stack (Sodium `0.8.13+mc1.21.1`, Sodium Extra `0.9.5+mc1.21.1`,
+  Reese's Sodium Options `2.2.6-mc1.21.1`, embedded Veil 4.3.2) and with live client pack **1.2.21** (external
+  `veil-neoforge-1.21.1-4.6.0.jar`, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options `2.2.9`); the
+  external Veil 4.6.0 setup is identical to what official Sable 2.0.6 ran in pack 1.2.20.
 - Embedded: Veil 4.3.2, sable_rapier 2.0.6.1, sable-companion 1.6.0. Mod id remains `sable`, display name `Sable`.
 
 ## Verification

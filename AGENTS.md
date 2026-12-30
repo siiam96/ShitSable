@@ -14,9 +14,11 @@ Last verified: 2026-12-30.
 - Fork version: **`2.0.6.1`** (`gradle.properties`). Mod id stays `sable`; display name `Sable`; package `dev.ryanhcode.sable`.
 - License: **PolyForm Shield License 1.0.0** (`LICENSE.md`). Keep LICENSE/upstream credit in README and jar metadata; do not
   claim official Sable; don't send fork users' bug reports to upstream.
-- Why stay on 2.0.6: **2.0.7 embeds Veil 4.6.0 and requires Sodium ≥ `0.8.14-beta.3+mc1.21.1`**. Client pack for this
-  fork is pinned to Sodium `0.8.13+mc1.21.1` / Sodium Extra `0.9.5` / Reese's Sodium Options `2.2.6` (pack 1.2.14 base).
-  Keeping Sable 2.0.6 + Veil 4.3.2 avoids forcing that Sodium bump. Do not bump Veil or merge 2.0.7 wholesale.
+- Why stay on 2.0.6 code base: **2.0.7 bumps Veil to 4.6.0** and we don't want to merge 2.0.7 blindly; we patch the exact
+  2.0.6 crash/data bugs. The jar keeps upstream 2.0.6's embedded Veil 4.3.2 and is drop-in compatible with the live client
+  pack 1.2.21 (which ships external Veil 4.6.0, Sodium `0.8.15+mc1.21.1`, Sodium Extra `0.9.7`, Reese's Sodium Options
+  `2.2.9`) — same combo official Sable 2.0.6 used in pack 1.2.20. It also still works with the legacy Sodium 0.8.13 /
+  Sodium Extra 0.9.5 / Reese's 2.2.6 stack. Do not borrow 2.0.7 Java changes that assume Veil 4.6 APIs without checking.
 
 ## 2. Commands (PowerShell, from `D:\ShitSable`)
 
@@ -85,9 +87,16 @@ Key patched files (see `PATCHES.md` for details):
 ## 5. Compatibility pins / deployment context
 
 - Server: Epoch: Evolution on Arclight 1.21.1 (`arclight-1.21.1-1.0.2-SNAPSHOT-a3e2991`), NeoForge 21.1.264, Create 6.0.10,
-  Create Big Cannons 5.11.7, Create Aeronautics bundled 1.3.3. Server currently had official Sable 2.0.7 (from earlier update);
-  target is this `2.0.6.1` jar + client pack based on 1.2.14 (Sable 2.0.6, Sodium 0.8.13, sodium-extra 0.9.5, reeses 2.2.6).
-  Never publish inconsistent client/server Sable versions or Sodium 0.8.15+ with this fork.
+  Create Big Cannons 5.11.7, Create Aeronautics bundled 1.3.3.
+- Deployment 2026-12-30:
+  - Server FTP `mods/`: `sable-neoforge-1.21.1-2.0.6.1.jar` uploaded (SHA-256 `177546...`), original 2.0.6 moved to
+    `mods-backup-2026-12-30-orig206/`. Server was still running old jar until panel restart.
+  - Client CDN pack `evolution` **1.2.21** published: based on 1.2.20 (which had official Sable 2.0.6 + external Veil 4.6.0 +
+    Sodium 0.8.15/sodium-extra 0.9.7/reeses 2.2.9/createbetterfps 1.1.6); only changed
+    `mods/sable-neoforge-1.21.1-2.0.6.jar` → `mods/sable-neoforge-1.21.1-2.0.6.1.jar`. Cloud pack API pruned 1.2.18; versions
+    now 1.2.19, 1.2.20, 1.2.21. Public manifest verified, old sable path 404.
+  - Note: pack was updated externally to 1.2.18–1.2.20 while this fork was being built; always check live `latest.json` and
+    base next publish on current version, not on old 1.2.14 snapshots.
 - Upstream 2.0.7 known fixes already included: `ServerLevelPlot.save` chunkTag writes; holding chunk storage fixes; plus our
   extra `isLightOn` fix (2.0.7 still writes it to root `tag`).
 - Known remaining upstream 2.0.6 issues not patched (do not claim fixed): other Sable physics/collision bugs, broad
@@ -104,6 +113,9 @@ Key patched files (see `PATCHES.md` for details):
   (12 992 229 bytes, SHA-256 `177546cca6357f283cf8e49d8d55ce7addab992ff23f780e2e526a5c1ed2d724`).
 - `:neoforge:runGameTest` ran: all 5 required tests passed; 3 optional tests failed (`physicstest.testgravity`,
   `physicstest.testsnag`, `assemblytest.testallblocks`); no mixin errors, Sable 2.0.6.1 loaded with Veil 4.3.2.
-- Pending: push `main` + tag `v2.0.6.1` + GitHub release, deploy to server + publish client pack 1.2.17
-  (base 1.2.14 + this jar), live test on server (cannon on Sable ship; check logs for `chunkholder is null` /
-  `Aborting entity get` spam). No live server test yet.
+- 2026-12-30: repo pushed to `https://github.com/siiam96/ShitSable`, branch `main`, tag `v2.0.6.1`, GitHub release
+  `https://github.com/siiam96/ShitSable/releases/tag/v2.0.6.1` with jar + `.sha256` + `PATCHES-2.0.6.1.md`.
+  CI workflow `.github/workflows/build.yml` added; release tagged commit `2a122c7`.
+- Deployed: server mods jar replaced with `2.0.6.1` (original backed up); client pack `evolution` published as `1.2.21`.
+- Pending: restart server via hosting panel (not possible over FTP) and live-test cannon-on-ship scenario; monitor logs
+  for `chunkholder is null` and `Aborting entity get` spam. No live server test yet.

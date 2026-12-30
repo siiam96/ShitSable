@@ -8,8 +8,10 @@
 
 Why this exists: Sable 2.0.6 was crashing our Arclight server with `ChunkMap.acquireGeneration` NPEs, eating plot saves
 and vomiting world-spanning AABB stack traces into the log. 2.0.7 fixes some of it but bumps Veil to 4.6.0 and demands
-Sodium ≥ 0.8.14-beta.3, which breaks the old client pack. So we kept 2.0.6 (Veil 4.3.2, Sodium 0.8.13 + Sodium Extra 0.9.5 +
-Reese's Sodium Options 2.2.6) and patched the broken shit ourselves.
+Sodium ≥ 0.8.14-beta.3, which forced a big client mod reshuffle. So we kept the 2.0.6 code base (embedded Veil 4.3.2) and
+patched the broken shit ourselves. Works with the old Sodium 0.8.13 stack and with our current client pack 1.2.21+
+(external Veil 4.6.0 + Sodium 0.8.15 + Sodium Extra 0.9.7 + Reese's Sodium Options 2.2.9), same setup official Sable 2.0.6
+was already running in pack 1.2.20.
 
 **What's fixed** (details, root causes and upstream issue links in [PATCHES.md](PATCHES.md)):
 - plot chunks no longer get nuked by vanilla chunk tickets (`chunkholder is null` crash, upstream #1704);
