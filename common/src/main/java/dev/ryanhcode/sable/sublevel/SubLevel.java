@@ -128,6 +128,18 @@ public abstract class SubLevel implements SubLevelAccess {
         assert plotBounds != null : "Plot bounds are null";
 
         this.lastGlobalBounds.set(this.globalBounds);
+
+        if (plotBounds == null || plotBounds.minX() > plotBounds.maxX() || plotBounds.minY() > plotBounds.maxY() || plotBounds.minZ() > plotBounds.maxZ()) {
+            // An empty plot has BoundingBox3i.EMPTY (min=MAX_VALUE, max=MIN_VALUE). Feeding that into
+            // BoundingBox3d.set() swaps the values and turns it into a world-spanning cube, so the
+            // "empty" sub-level intersects every entity query and every chunk unload in the dimension.
+            final double x = this.pose.position().x();
+            final double y = this.pose.position().y();
+            final double z = this.pose.position().z();
+            this.globalBounds.set(x, y, z, x, y, z);
+            return;
+        }
+
         this.globalBounds.set(plotBounds.minX(), plotBounds.minY(), plotBounds.minZ(), plotBounds.maxX() + 1.0, plotBounds.maxY() + 1.0, plotBounds.maxZ() + 1.0);
         this.globalBounds.transform(this.pose, this.globalBoundsTransform, this.globalBounds);
     }

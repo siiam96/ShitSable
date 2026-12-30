@@ -151,7 +151,12 @@ public abstract class SubLevelContainer {
      * Processes & follows through on queued sub-level removals
      */
     public void processSubLevelRemovals() {
-        for (final SubLevel subLevel : this.allSubLevels) {
+        final List<SubLevel> snapshot = new ObjectArrayList<>(this.allSubLevels);
+        for (final SubLevel subLevel : snapshot) {
+            if (this.subLevelsByUUID.get(subLevel.getUniqueId()) != subLevel) {
+                continue;
+            }
+
             if (subLevel instanceof final ServerSubLevel serverSubLevel) {
                 if (!serverSubLevel.isRemoved() && serverSubLevel.getMassTracker().isInvalid()) {
                     serverSubLevel.getPlot().destroyAllBlocks();
@@ -505,7 +510,7 @@ public abstract class SubLevelContainer {
     }
 
     public Iterable<SubLevel> queryIntersecting(final BoundingBox3dc bounds) {
-        return () -> new ListBackedFilterIterator<>((subLevel) -> subLevel.boundingBox().intersects(bounds), this.allSubLevels);
+        return () -> new ListBackedFilterIterator<>((subLevel) -> !subLevel.isRemoved() && subLevel.boundingBox().intersects(bounds), this.allSubLevels);
     }
 
     /**
